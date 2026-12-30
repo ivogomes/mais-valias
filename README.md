@@ -19,7 +19,8 @@ Gathers a year's investment income for the Portuguese IRS, in five views:
   englobamento, including the obligatory englobamento of the short-term balance in the top bracket,
   PT dividends at 50% when englobados, the solidarity surcharge and joint filing. Brackets per year
   are editable (defaults: 2025 and OE2026).
-- **Declaração**: title settings (ISIN, kind → code, source country from the ISIN) and broker
+- **Declaração**: a checklist before submitting (what is missing per annex and table, whether
+  englobamento pays, the deadline), then title settings (ISIN, kind → code, source country from the ISIN) and broker
   settings (annex, counterparty country), then anexo J quadro 9.2 A, quadro 8 A and quadro 11
   (foreign accounts) and anexo G quadro 9, with ISO numeric country codes and "Copiar linhas" (TSV).
   The dividend credit is capped at the treaty rate where one is known (US 15%, art. 81.º CIRS).

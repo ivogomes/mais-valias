@@ -220,6 +220,11 @@ textarea.mv-input { resize: vertical; }
 }
 .mv-problem.is-error .mv-problem-tag { background: var(--f-danger-soft); color: var(--f-neg); }
 .mv-problem.is-warn .mv-problem-tag { background: var(--f-warn-soft); color: var(--f-warn); }
+.mv-problem.is-ok .mv-problem-tag { background: var(--f-accent-soft); color: var(--f-accent-strong); }
+.mv-problem.is-info .mv-problem-tag { background: var(--f-hover); color: var(--f-muted); }
+.mv-check-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: 8px 40px; align-items: start; }
+.mv-check-groups .mv-problem > span:nth-child(2) { flex: 1 1 14rem; }
+.mv-check-group .mv-sublabel { margin: 12px 0 8px; }
 
 /* ── Tables ───────────────────────────────────────────── */
 .mv-table-wrap { overflow-x: auto; }
@@ -353,3 +358,4 @@ textarea.mv-input { resize: vertical; }
 .tool-header .mv-header-btn:hover { background: color-mix(in srgb, var(--tool-header-ink) 16%, transparent); color: var(--tool-header-ink); }
 .mv-dialog-sm { width: min(32rem, calc(100vw - 24px)); }
 .mv-backup { margin-bottom: 20px; }
+#view-declaracao h3[id] { scroll-margin-top: 96px; } /* below the sticky header, for the checklist's links */

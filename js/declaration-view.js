@@ -1,9 +1,10 @@
-// Declaração: title and broker settings, then the annex lines ready to copy (anexo J 9.2 A, 8 A and 11;
+// Declaração: the checklist before submitting, title and broker settings, then the annex lines ready to copy (anexo J 9.2 A, 8 A and 11;
 // anexo G 9).
 import { yearOf } from './model.js';
 import { yearOfDividend, countryName, creditable } from './dividends.js';
 import { KINDS, DIVIDEND_CODE, countryCode, titleInfo, toTsv } from './annex.js';
 import { $, esc, state, save, view, brokers, toast } from './state.js';
+import { checklist } from './checklist.js';
 
 let rerender = () => {};
 export function initDeclaration(renderAll) { rerender = renderAll; }
@@ -23,6 +24,7 @@ export function renderDeclaration() {
   $('#decl-content').hidden = !(sales.length || divs.length);
   if (!sales.length && !divs.length) return;
   const b = brokers();
+  renderChecklist(b);
   renderTitles(sales);
   renderBrokers(sales, b);
   renderJ92(sales.filter((s) => b[s.broker] === 'J'));
@@ -32,6 +34,26 @@ export function renderDeclaration() {
   const unset = [...new Set(sales.filter((s) => !b[s.broker]).map((s) => s.broker || 'sem corretora'))];
   $('#decl-unset').hidden = !unset.length;
   $('#decl-unset').textContent = unset.length ? `Falta escolher o anexo de: ${unset.join(', ')}. As vendas dessas corretoras não aparecem abaixo.` : '';
+}
+
+// ── Before submitting ─────────────────────────────────────
+
+const TAGS = { error: 'Falta', warn: 'Atenção', ok: 'OK', info: 'Nota' };
+const TAB_NAMES = { vendas: 'Vendas', dividendos: 'Dividendos', simulador: 'Simulador' };
+
+function renderChecklist(b) {
+  const groups = checklist(state, view.year, b);
+  $('#decl-check').innerHTML = groups.map((g) => `
+    <div class="mv-check-group">
+      <h4 class="mv-sublabel">${esc(g.title)}</h4>
+      <ul class="mv-problem-list">${g.items.map((it) => `
+        <li class="mv-problem is-${it.level}">
+          <span class="mv-problem-tag">${TAGS[it.level]}</span>
+          <span>${esc(it.text)}</span>
+          ${it.tab ? `<a class="mv-link" href="?ano=${view.year}&amp;vista=${it.tab}" data-tab="${it.tab}">Ir para ${TAB_NAMES[it.tab]}</a>` : ''}
+          ${it.anchor ? `<a class="mv-link" href="#${it.anchor}">Ver</a>` : ''}
+        </li>`).join('')}</ul>
+    </div>`).join('');
 }
 
 // ── Settings ──────────────────────────────────────────────
@@ -48,7 +70,8 @@ function renderTitles(sales) {
         <th scope="row">${esc(sym)}</th>
         <td><label class="mv-visually-hidden" for="t-isin-${i}">ISIN de ${esc(sym)}</label><input id="t-isin-${i}" class="mv-input mv-input-sm mv-mono mv-input-isin" data-title="${esc(sym)}" data-field="isin" value="${esc(t.isin)}" maxlength="12" autocomplete="off"></td>
         <td><label class="mv-visually-hidden" for="t-kind-${i}">Tipo de ${esc(sym)}</label><select id="t-kind-${i}" class="mv-input mv-input-sm" data-title="${esc(sym)}" data-field="kind">
-          ${Object.entries(KINDS).map(([k, v]) => `<option value="${k}" ${t.kind === k ? 'selected' : ''}>${v.label}${t.guessed && t.kind === k ? ' (palpite)' : ''}</option>`).join('')}</select></td>
+          ${Object.entries(KINDS).map(([k, v]) => `<option value="${k}" ${t.kind === k ? 'selected' : ''}>${v.label}${t.guessed && t.kind === k ? ' (palpite)' : ''}</option>`).join('')}</select>
+          ${t.guessed ? `<button type="button" class="mv-link" data-confirm-kind="${esc(sym)}" data-isin="${esc(t.isin)}">Confirmar</button>` : ''}</td>
         <td><label class="mv-visually-hidden" for="t-code-${i}">Código de ${esc(sym)}</label><input id="t-code-${i}" class="mv-input mv-input-sm mv-input-code" data-title="${esc(sym)}" data-field="code" value="${esc(t.code)}" maxlength="4" autocomplete="off"></td>
         <td><label class="mv-visually-hidden" for="t-country-${i}">País da fonte de ${esc(sym)}</label><input id="t-country-${i}" class="mv-input mv-input-sm mv-input-code" data-title="${esc(sym)}" data-field="country" value="${esc(t.country)}" maxlength="2" autocomplete="off" placeholder="US"> <span class="mv-sub mv-inline">${t.country ? esc(countryCode(t.country) || '?') : ''}</span></td>
       </tr>`;
@@ -198,6 +221,12 @@ root.addEventListener('click', async (e) => {
     } catch {
       toast('O navegador não deixou copiar.');
     }
+  } else if (t.dataset.confirmKind != null) {
+    const sym = t.dataset.confirmKind;
+    const current = titleInfo(sym, state.titles, t.dataset.isin);
+    state.titles[sym] = { isin: current.isin, code: '', country: '', ...state.titles[sym], kind: current.kind };
+    save(); rerender();
+    toast(`${sym}: ${KINDS[current.kind].label} confirmado.`);
   } else if (t.dataset.addAccount != null) {
     state.accounts = state.accounts || [];
     state.accounts.push({ institution: t.dataset.addAccount, bic: '', account: '', country: brokerCountry(t.dataset.addAccount), holder: 'Titular' });

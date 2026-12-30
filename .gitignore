@@ -1,0 +1,6 @@
+.DS_Store
+# Your own sales and exports. Never publish these.
+exports/
+*.csv
+*.tsv
+.claude/

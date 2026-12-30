@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mais-valias · Vendas de ações para o IRS</title>
+<meta name="description" content="Mais-valias: junte as vendas de ações do ano, confira câmbios e datas e prepare os anexos G e J do IRS.">
+<meta name="theme-color" content="#A4D5CF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B3836" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/tools.css">
+<link rel="stylesheet" href="css/mais-valias.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+
+<a class="mv-skip" href="#main">Saltar para o conteúdo</a>
+
+<header class="tool-header">
+  <h1 class="tool-logo">
+    <svg class="tool-logo-mark" viewBox="0 0 24 24" aria-hidden="true">
+      <rect width="24" height="24" fill="currentColor"/>
+      <path d="M4 20V15H7.5V20ZM10.25 20V11H13.75V20ZM16.5 20V7H20V20Z" fill="var(--mark-ground)"/>
+      <path d="M15 6 18.25 2.5 21.5 6Z" fill="var(--tool-teal)"/>
+    </svg>
+    <span class="tool-logo-text">Mais-valias</span>
+    <span class="mv-tagline">Vendas de ações para o IRS</span>
+  </h1>
+  <label class="mv-year">
+    <span>Ano das vendas</span>
+    <select id="year" class="mv-input mv-input-sm"></select>
+  </label>
+  <div class="mv-actions">
+    <button type="button" id="open-import" class="mv-btn secondary">Importar</button>
+    <button type="button" id="export" class="mv-btn secondary">Exportar CSV</button>
+    <button type="button" id="add" class="mv-btn btn-primary">Adicionar venda</button>
+  </div>
+</header>
+
+<main id="main" class="mv-main" tabindex="-1">
+  <section id="empty" class="mv-card mv-empty" hidden aria-labelledby="empty-title">
+    <h2 id="empty-title" class="mv-title">Ainda não há vendas</h2>
+    <p>Importe a folha de cálculo (cole as linhas ou escolha um ficheiro .tsv ou .csv) ou adicione as vendas uma a uma. Cada linha é um lote vendido: quando foi comprado, por quanto, e por quanto foi vendido.</p>
+    <p class="mv-actions">
+      <button type="button" class="mv-btn btn-primary" data-action="import">Importar a folha</button>
+      <button type="button" class="mv-btn secondary" data-action="add">Adicionar uma venda</button>
+    </p>
+  </section>
+
+  <div id="content" hidden>
+    <section aria-labelledby="summary-title">
+      <h2 id="summary-title" class="mv-title">Resumo de <span id="summary-year"></span></h2>
+      <p class="mv-meta" id="summary-meta"></p>
+      <dl class="mv-stats" id="stats"></dl>
+      <div id="short-term" class="mv-callout" hidden></div>
+    </section>
+
+    <section id="problems" class="mv-card mv-problems" hidden aria-labelledby="problems-title">
+      <h2 id="problems-title" class="mv-label">A rever antes de declarar</h2>
+      <ul id="problem-list" class="mv-problem-list"></ul>
+    </section>
+
+    <div class="mv-two">
+      <section class="mv-card" aria-labelledby="brokers-title">
+        <h2 id="brokers-title" class="mv-label">Por corretora</h2>
+        <p class="mv-hint">Corretoras em Portugal declaram-se no anexo G; no estrangeiro (Degiro, Interactive Brokers…), no anexo J.</p>
+        <div class="mv-table-wrap"><table class="mv-table" id="brokers"></table></div>
+      </section>
+      <section class="mv-card" aria-labelledby="symbols-title">
+        <h2 id="symbols-title" class="mv-label">Por título</h2>
+        <div class="mv-table-wrap"><table class="mv-table" id="symbols"></table></div>
+      </section>
+    </div>
+
+    <section class="mv-card" aria-labelledby="sales-title">
+      <div class="mv-bar">
+        <h2 id="sales-title" class="mv-label">Vendas <span id="sales-count" class="mv-count"></span></h2>
+        <div class="mv-actions">
+          <label class="mv-visually-hidden" for="filter">Filtrar vendas</label>
+          <input id="filter" class="mv-input mv-input-sm" type="search" placeholder="Filtrar por título ou corretora">
+          <button type="button" id="check-fx" class="mv-btn secondary mv-btn-sm">Conferir câmbios (BCE)</button>
+        </div>
+      </div>
+      <p id="fx-status" class="mv-hint" role="status"></p>
+      <div class="mv-table-wrap"><table class="mv-table mv-sales" id="sales"></table></div>
+    </section>
+
+    <section class="mv-card" aria-labelledby="decl-title">
+      <h2 id="decl-title" class="mv-label">Para a declaração</h2>
+      <p class="mv-hint">Uma linha por venda, com as datas partidas em ano, mês e dia como nos quadros 9 do anexo G e 9.2 A do anexo J. Os valores de realização e de aquisição são em euros; as despesas são as comissões de compra e de venda.</p>
+      <div id="declaration"></div>
+    </section>
+
+    <details class="mv-card mv-notes">
+      <summary>Como é calculado, e o que confirmar</summary>
+      <ul>
+        <li><strong>Saldo.</strong> Mais-valia de cada venda = valor de venda − valor de compra − despesas. O saldo do ano junta ganhos e perdas de todas as vendas; se for positivo, a taxa especial é de 28%.</li>
+        <li><strong>Menos de 365 dias.</strong> Desde 2023, o saldo das vendas de títulos detidos menos de 365 dias é obrigatoriamente englobado quando o rendimento coletável (com esse saldo) chega ao último escalão. Nesse caso é tributado às taxas gerais, não a 28%. A estimativa acima não faz essa conta.</li>
+        <li><strong>Englobamento.</strong> Pode optar por englobar tudo (compensa com rendimentos baixos). Só com englobamento um saldo negativo pode ser reportado aos 5 anos seguintes.</li>
+        <li><strong>Câmbio.</strong> Valores em dólares são convertidos ao câmbio do dia de cada operação: o da compra para o custo, o da venda para o valor de realização. "Conferir câmbios" compara os seus totais com a taxa de referência do BCE (a que o Banco de Portugal publica).</li>
+        <li><strong>FIFO.</strong> Quando vende parte de uma posição, consideram-se vendidas primeiro as unidades compradas há mais tempo.</li>
+        <li><strong>Fundos.</strong> Em resgates de fundos em Portugal pode já ter havido retenção na fonte; confirme no extrato do banco antes de declarar.</li>
+        <li>Esta ferramenta ajuda a organizar e conferir. Não é aconselhamento fiscal: confirme códigos, países e valores no Portal das Finanças.</li>
+      </ul>
+    </details>
+  </div>
+
+  <p class="mv-foot">Os dados ficam só neste navegador (armazenamento local). Exporte o CSV para ter uma cópia.</p>
+</main>
+
+<dialog id="sale-dialog" class="mv-dialog" aria-labelledby="sale-title">
+  <form id="sale-form" method="dialog">
+    <h2 id="sale-title" class="mv-title">Venda</h2>
+    <div class="mv-grid">
+      <div class="mv-field"><label for="f-symbol">Título</label><input id="f-symbol" name="symbol" class="mv-input" required autocomplete="off"></div>
+      <div class="mv-field"><label for="f-broker">Corretora</label><input id="f-broker" name="broker" class="mv-input" list="broker-list" autocomplete="off"></div>
+      <div class="mv-field"><label for="f-currency">Moeda dos preços</label><input id="f-currency" name="currency" class="mv-input" list="currency-list" maxlength="3" autocomplete="off"></div>
+    </div>
+    <fieldset class="mv-fieldset">
+      <legend>Compra</legend>
+      <div class="mv-grid">
+        <div class="mv-field"><label for="f-buyDate">Data</label><input id="f-buyDate" name="buyDate" type="date" class="mv-input" required></div>
+        <div class="mv-field"><label for="f-buyUnits">Unidades</label><input id="f-buyUnits" name="buyUnits" class="mv-input" inputmode="decimal"></div>
+        <div class="mv-field"><label for="f-buyPrice">Preço por unidade <span class="mv-cur"></span></label><input id="f-buyPrice" name="buyPrice" class="mv-input" inputmode="decimal"></div>
+        <div class="mv-field"><label for="f-buyTotal">Total em euros</label><input id="f-buyTotal" name="buyTotal" class="mv-input" inputmode="decimal" required></div>
+      </div>
+    </fieldset>
+    <fieldset class="mv-fieldset">
+      <legend>Venda</legend>
+      <div class="mv-grid">
+        <div class="mv-field"><label for="f-sellDate">Data</label><input id="f-sellDate" name="sellDate" type="date" class="mv-input" required></div>
+        <div class="mv-field"><label for="f-sellUnits">Unidades</label><input id="f-sellUnits" name="sellUnits" class="mv-input" inputmode="decimal"></div>
+        <div class="mv-field"><label for="f-sellPrice">Preço por unidade <span class="mv-cur"></span></label><input id="f-sellPrice" name="sellPrice" class="mv-input" inputmode="decimal"></div>
+        <div class="mv-field"><label for="f-sellTotal">Total em euros</label><input id="f-sellTotal" name="sellTotal" class="mv-input" inputmode="decimal" required></div>
+      </div>
+    </fieldset>
+    <div class="mv-grid">
+      <div class="mv-field"><label for="f-fees">Despesas em euros (comissões)</label><input id="f-fees" name="fees" class="mv-input" inputmode="decimal"></div>
+      <div class="mv-field mv-field-wide"><label for="f-notes">Notas</label><input id="f-notes" name="notes" class="mv-input"></div>
+    </div>
+    <p class="mv-hint" id="sale-preview" aria-live="polite"></p>
+    <p class="mv-error" id="sale-error" role="alert"></p>
+    <div class="mv-dialog-actions">
+      <button type="button" id="fx-fill" class="mv-btn secondary">Calcular totais com o câmbio do BCE</button>
+      <span class="mv-spacer"></span>
+      <button type="button" class="mv-btn secondary" data-close>Cancelar</button>
+      <button type="submit" class="mv-btn btn-primary">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="import-dialog" class="mv-dialog" aria-labelledby="import-title">
+  <form id="import-form" method="dialog">
+    <h2 id="import-title" class="mv-title">Importar vendas</h2>
+    <p class="mv-hint">Copie as linhas da folha de cálculo (com o cabeçalho) e cole aqui, ou escolha o ficheiro exportado (.tsv ou .csv). Aceita as colunas da sua folha ("C: Data", "V: Total €", "Comissões €", "Broker"…) e as do CSV desta ferramenta.</p>
+    <div class="mv-field">
+      <label for="import-file">Ficheiro</label>
+      <input id="import-file" type="file" accept=".tsv,.csv,.txt,text/csv,text/tab-separated-values" class="mv-input">
+    </div>
+    <div class="mv-field">
+      <label for="import-text">Ou cole o conteúdo</label>
+      <textarea id="import-text" class="mv-input mv-mono" rows="8" spellcheck="false"></textarea>
+    </div>
+    <fieldset class="mv-fieldset mv-radios">
+      <legend>As vendas que já estão aqui</legend>
+      <label><input type="radio" name="mode" value="replace" checked> Substituir por estas</label>
+      <label><input type="radio" name="mode" value="append"> Manter e acrescentar estas</label>
+    </fieldset>
+    <p class="mv-hint" id="import-preview" aria-live="polite"></p>
+    <p class="mv-error" id="import-error" role="alert"></p>
+    <div class="mv-dialog-actions">
+      <span class="mv-spacer"></span>
+      <button type="button" class="mv-btn secondary" data-close>Cancelar</button>
+      <button type="submit" id="import-go" class="mv-btn btn-primary" disabled>Importar</button>
+    </div>
+  </form>
+</dialog>
+
+<datalist id="broker-list"></datalist>
+<datalist id="currency-list"><option value="EUR"><option value="USD"><option value="GBP"><option value="CHF"></datalist>
+
+<div id="toast" class="mv-toast" role="status" aria-live="polite" hidden></div>
+
+</body>
+</html>

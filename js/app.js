@@ -50,7 +50,8 @@ document.addEventListener('click', (e) => {
   else if (t.dataset.action === 'add') openSale();
 });
 
-// ── Everything at once ──
+// ── Settings: everything at once ──
+$('#settings-open').addEventListener('click', () => $('#settings-dialog').showModal());
 $('#backup-export').addEventListener('click', () => {
   download(exportAll(), `mais-valias-copia-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
   toast('Cópia de segurança descarregada.');
@@ -65,6 +66,7 @@ $('#backup-file').addEventListener('change', async (e) => {
     const has = state.sales.length + state.dividends.length + state.transactions.length > 0;
     if (has && !window.confirm(`Substituir todos os dados deste navegador pelos da cópia (${data.sales.length} vendas, ${data.dividends.length} dividendos, ${data.transactions.length} transações)?`)) return;
     const before = structuredClone(state);
+    $('#settings-dialog').close();
     replaceAll(data);
     view.year = null;
     render();

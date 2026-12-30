@@ -40,6 +40,9 @@
     <span>Ano</span>
     <select id="year" class="mv-input mv-input-sm"></select>
   </label>
+  <button type="button" id="settings-open" class="mv-icon-btn mv-header-btn" aria-label="Definições" title="Definições" aria-haspopup="dialog">
+    <svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+  </button>
 </header>
 
 <main id="main" class="mv-main" tabindex="-1">
@@ -340,22 +343,25 @@
   </div>
 </div>
 
-  <p class="mv-foot">Os dados ficam só neste navegador (armazenamento local). Exporte os CSV (vendas e dividendos) para ter uma cópia.</p>
+  <p class="mv-foot">Os dados ficam só neste navegador (armazenamento local). Guarde uma cópia de tudo em Definições.</p>
 </main>
 
-<footer class="mv-footer">
+<dialog id="settings-dialog" class="mv-dialog mv-dialog-sm" aria-labelledby="settings-title">
+  <h2 id="settings-title" class="mv-title">Definições</h2>
   <section class="mv-backup" aria-labelledby="backup-title">
-    <div>
-      <h2 id="backup-title" class="mv-label">Os seus dados</h2>
-      <p class="mv-hint">Ficam só neste navegador. Guarde uma cópia de tudo (vendas, dividendos, transações, títulos, contas e simulador) num ficheiro, para não a perder ou para a abrir noutro computador.</p>
-    </div>
+    <h3 id="backup-title" class="mv-label">Os seus dados</h3>
+    <p class="mv-hint">Ficam só neste navegador. Guarde uma cópia de tudo (vendas, dividendos, transações, títulos, contas e simulador) num ficheiro, para não a perder ou para a abrir noutro computador. Importar uma cópia substitui o que está neste navegador.</p>
     <div class="mv-actions">
       <button type="button" id="backup-export" class="mv-btn secondary">Exportar tudo</button>
       <button type="button" id="backup-import" class="mv-btn secondary">Importar tudo</button>
       <input type="file" id="backup-file" accept=".json,application/json" hidden>
     </div>
   </section>
-</footer>
+  <div class="mv-dialog-actions">
+    <span class="mv-spacer"></span>
+    <button type="button" class="mv-btn secondary" data-close>Fechar</button>
+  </div>
+</dialog>
 
 <dialog id="sale-dialog" class="mv-dialog" aria-labelledby="sale-title">
   <form id="sale-form" method="dialog">

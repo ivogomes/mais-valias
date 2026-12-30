@@ -13,7 +13,7 @@ Gathers a year's investment income for the Portuguese IRS, in five views:
   lists the lots still held with the days left until 365. Transactions can be added, edited and
   deleted by hand; sales whose purchase is missing show as "Falta a compra". Sales are not updated
   from the transactions until "Usar as vendas do FIFO" is pressed.
-- **Os seus dados** (footer, every view): "Exportar tudo" saves the whole state as one JSON file;
+- **Definições** (gear in the header, every view): "Exportar tudo" saves the whole state as one JSON file;
   "Importar tudo" replaces it from such a file (asks first, can be undone).
 - **Simulador IRS**: the IRS these incomes add to the rest of the return, with and without
   englobamento, including the obligatory englobamento of the short-term balance in the top bracket,

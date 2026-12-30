@@ -38,3 +38,19 @@ test('loadRates: no network → a readable error', async () => {
   reply = () => new TypeError('Failed to fetch');
   await assert.rejects(loadRates([{ currency: 'CHF', date: '2026-04-16' }]), /serviço de câmbios/);
 });
+
+test('backup: export and import everything round-trips; bad files are refused', async () => {
+  const { exportAll, parseBackup, replaceAll } = await import('../js/state.js');
+  state.sales = [{ id: 'a', symbol: 'ACME' }];
+  state.titles = { ACME: { isin: 'IE0000000001' } };
+  const text = exportAll();
+  const data = parseBackup(text);
+  assert.deepEqual(data.sales, [{ id: 'a', symbol: 'ACME' }]);
+  assert.deepEqual(data.dividends, []);
+  state.sales = [];
+  replaceAll(data);
+  assert.equal(state.sales[0].symbol, 'ACME');
+  assert.equal(state.titles.ACME.isin, 'IE0000000001');
+  assert.throws(() => parseBackup('not json'), /cópia de segurança/);
+  assert.throws(() => parseBackup('{"foo":1}'), /cópia de segurança/);
+});

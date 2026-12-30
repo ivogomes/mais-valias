@@ -347,3 +347,9 @@ textarea.mv-input { resize: vertical; }
 .mv-legend dd { margin: 0; color: var(--f-muted); }
 @media (max-width: 560px) { .mv-legend { grid-template-columns: 1fr; } .mv-legend dd { margin-bottom: 6px; } }
 .mv-notes > .mv-table-wrap { margin-top: 12px; }
+
+/* Backup: everything at once, on every view */
+.mv-footer { max-width: 1240px; margin: 0 auto; padding: 0 40px 48px; }
+.mv-backup { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; border-top: 1px solid var(--f-border); padding-top: 20px; }
+.mv-backup .mv-hint { margin: 4px 0 0; max-width: 46rem; }
+@media (max-width: 40rem) { .mv-footer { padding: 0 16px 40px; } }

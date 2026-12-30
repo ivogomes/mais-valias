@@ -20,6 +20,30 @@ function load() {
 }
 export const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 
+// Everything at once (backup): the saved state as a file, and back. Unknown keys are dropped and missing
+// ones start empty, so a backup from an older version still loads.
+const EMPTY_KEYS = ['sales', 'dividends', 'transactions', 'brokers', 'brokerCountry', 'titles', 'accounts', 'rates', 'sim', 'brackets'];
+export function exportAll() {
+  return JSON.stringify({ app: 'mais-valias', version: 1, exported: new Date().toISOString(), data: state }, null, 2);
+}
+export function parseBackup(text) {
+  let raw;
+  try { raw = JSON.parse(String(text).replace(/^\uFEFF/, '')); } catch { throw new Error('O ficheiro não é uma cópia de segurança desta ferramenta (JSON inválido).'); }
+  const data = raw?.app === 'mais-valias' ? raw.data : raw;
+  if (!data || !Array.isArray(data.sales)) throw new Error('O ficheiro não é uma cópia de segurança desta ferramenta.');
+  const out = {};
+  for (const k of EMPTY_KEYS) {
+    const empty = ['sales', 'dividends', 'transactions', 'accounts'].includes(k) ? [] : {};
+    const v = data[k];
+    out[k] = Array.isArray(empty) ? (Array.isArray(v) ? v : []) : (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  }
+  return out;
+}
+export function replaceAll(data) {
+  for (const k of EMPTY_KEYS) state[k] = data[k];
+  save();
+}
+
 // Not saved: the year and view on screen (in the URL), and the sales filter.
 const params = new URLSearchParams(location.search);
 export const view = {
@@ -135,8 +159,8 @@ export function toast(text, undo) {
   toastTimer = setTimeout(() => { el.hidden = true; }, undo ? 8000 : 3000);
 }
 
-export function download(text, name) {
-  const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+export function download(text, name, type = 'text/csv;charset=utf-8') {
+  const blob = new Blob([text], { type });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;

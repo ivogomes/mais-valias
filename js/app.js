@@ -3,7 +3,7 @@
 // in model.js, dividends.js, fifo.js, tax.js and annex.js.
 import { years, yearOf } from './model.js';
 import { yearOfDividend } from './dividends.js';
-import { $, state, view, syncUrl } from './state.js';
+import { $, state, view, syncUrl, exportAll, parseBackup, replaceAll, download, toast } from './state.js';
 import { initSales, renderSales, openSale, importSalesDialog } from './sales-view.js';
 import { initDividends, renderDividends } from './dividends-view.js';
 import { initSim, renderSim } from './sim-view.js';
@@ -48,6 +48,31 @@ document.addEventListener('click', (e) => {
   if (t.dataset.close != null) t.closest('dialog').close();
   else if (t.dataset.action === 'import') importSalesDialog();
   else if (t.dataset.action === 'add') openSale();
+});
+
+// ── Everything at once ──
+$('#backup-export').addEventListener('click', () => {
+  download(exportAll(), `mais-valias-copia-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+  toast('Cópia de segurança descarregada.');
+});
+$('#backup-import').addEventListener('click', () => $('#backup-file').click());
+$('#backup-file').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const data = parseBackup(await file.text());
+    const has = state.sales.length + state.dividends.length + state.transactions.length > 0;
+    if (has && !window.confirm(`Substituir todos os dados deste navegador pelos da cópia (${data.sales.length} vendas, ${data.dividends.length} dividendos, ${data.transactions.length} transações)?`)) return;
+    const before = structuredClone(state);
+    replaceAll(data);
+    view.year = null;
+    render();
+    const n = (k) => data[k].length;
+    toast(`Importado: ${n('sales')} vendas, ${n('dividends')} dividendos, ${n('transactions')} transações. Os dados anteriores foram substituídos.`, () => { replaceAll(before); view.year = null; render(); });
+  } catch (err) {
+    toast(err.message);
+  }
 });
 
 $('#year').addEventListener('change', (e) => {

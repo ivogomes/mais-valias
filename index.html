@@ -343,6 +343,20 @@
   <p class="mv-foot">Os dados ficam só neste navegador (armazenamento local). Exporte os CSV (vendas e dividendos) para ter uma cópia.</p>
 </main>
 
+<footer class="mv-footer">
+  <section class="mv-backup" aria-labelledby="backup-title">
+    <div>
+      <h2 id="backup-title" class="mv-label">Os seus dados</h2>
+      <p class="mv-hint">Ficam só neste navegador. Guarde uma cópia de tudo (vendas, dividendos, transações, títulos, contas e simulador) num ficheiro, para não a perder ou para a abrir noutro computador.</p>
+    </div>
+    <div class="mv-actions">
+      <button type="button" id="backup-export" class="mv-btn secondary">Exportar tudo</button>
+      <button type="button" id="backup-import" class="mv-btn secondary">Importar tudo</button>
+      <input type="file" id="backup-file" accept=".json,application/json" hidden>
+    </div>
+  </section>
+</footer>
+
 <dialog id="sale-dialog" class="mv-dialog" aria-labelledby="sale-title">
   <form id="sale-form" method="dialog">
     <h2 id="sale-title" class="mv-title">Venda</h2>

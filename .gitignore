@@ -4,3 +4,4 @@ exports/
 *.csv
 *.tsv
 .claude/
+mais-valias-copia-*.json

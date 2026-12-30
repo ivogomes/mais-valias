@@ -72,6 +72,7 @@ const norm = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').t
 // Column names this tool understands: its own export, and the spreadsheet's ("C: Data", "V: Total €"…).
 const COLUMNS = {
   symbol: ['simbolo', 'symbol', 'ticker', 'ativo', 'activo'],
+  isin: ['isin'],
   broker: ['corretora', 'broker'],
   currency: ['moeda', 'currency'],
   buyDate: ['datacompra', 'cdata'],
@@ -111,6 +112,7 @@ export function importSales(text) {
     const currency = (get(r, 'currency') || (rawPrice.includes('$') ? 'USD' : rawPrice.includes('£') ? 'GBP' : 'EUR')).toUpperCase();
     sales.push(newSale({
       symbol,
+      isin: get(r, 'isin').toUpperCase(),
       broker: get(r, 'broker'),
       currency,
       buyDate: parseDate(get(r, 'buyDate')),
@@ -130,7 +132,7 @@ export function importSales(text) {
 }
 
 export const LABELS = {
-  symbol: 'Símbolo', broker: 'Corretora', currency: 'Moeda',
+  symbol: 'Símbolo', isin: 'ISIN', broker: 'Corretora', currency: 'Moeda',
   buyDate: 'Data compra', buyUnits: 'Unidades compra', buyPrice: 'Preço compra', buyTotal: 'Total compra €',
   sellDate: 'Data venda', sellUnits: 'Unidades venda', sellPrice: 'Preço venda', sellTotal: 'Total venda €',
   fees: 'Despesas €', sheetGain: 'Mais-valia (folha) €', notes: 'Notas',
@@ -141,7 +143,7 @@ export const newId = () => `s${Date.now().toString(36)}${(seq++).toString(36)}${
 
 export function newSale(fields = {}) {
   return {
-    id: newId(), symbol: '', broker: '', currency: 'EUR',
+    id: newId(), symbol: '', isin: '', broker: '', currency: 'EUR',
     buyDate: '', buyUnits: null, buyPrice: null, buyTotal: null,
     sellDate: '', sellUnits: null, sellPrice: null, sellTotal: null,
     fees: 0, sheetGain: null, notes: '',

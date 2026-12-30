@@ -327,3 +327,16 @@ textarea.mv-input { resize: vertical; }
 .mv-pill--info { background: var(--f-accent-soft); color: var(--f-accent-strong); }
 .mv-sim-notes { margin: 14px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; }
 .mv-callout a, .mv-sim-notes a { color: var(--f-accent-strong); }
+
+/* ── Transactions and declaration ─────────────────────── */
+.mv-missing { color: var(--f-neg); font-weight: 500; }
+.mv-inline { display: inline; }
+.mv-settings td, .mv-settings th { vertical-align: middle; }
+.mv-input-code { width: 4.2rem; text-transform: uppercase; }
+.mv-input-isin { width: 9.5rem; text-transform: uppercase; }
+.mv-input-bic { width: 8rem; }
+.mv-status { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.mv-status.is-same { background: var(--f-accent-soft); color: var(--f-accent-strong); }
+.mv-status.is-diff { background: var(--f-warn-soft); color: var(--f-warn); }
+.mv-status.is-only-current, .mv-status.is-only-fifo { background: var(--f-danger-soft); color: var(--f-neg); }
+.mv-notes > .mv-table-wrap { margin-top: 12px; }

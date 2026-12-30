@@ -32,7 +32,9 @@
   <nav class="mv-nav" aria-label="Secções">
     <a class="mv-tab" data-tab="vendas" href="?vista=vendas">Vendas</a>
     <a class="mv-tab" data-tab="dividendos" href="?vista=dividendos">Dividendos</a>
+    <a class="mv-tab" data-tab="transacoes" href="?vista=transacoes">Transações</a>
     <a class="mv-tab" data-tab="simulador" href="?vista=simulador">Simulador IRS</a>
+    <a class="mv-tab" data-tab="declaracao" href="?vista=declaracao">Declaração</a>
   </nav>
   <label class="mv-year">
     <span>Ano</span>
@@ -99,6 +101,7 @@
 
     <section class="mv-card" aria-labelledby="decl-title">
       <h2 id="decl-title" class="mv-label">Para a declaração</h2>
+      <p class="mv-hint">Com país, código e contraparte, prontas a copiar: <a href="?vista=declaracao" data-tab="declaracao">vista Declaração</a>.</p>
       <p class="mv-hint">Uma linha por venda, com as datas partidas em ano, mês e dia como nos quadros 9 do anexo G e 9.2 A do anexo J. Os valores de realização e de aquisição são em euros; as despesas são as comissões de compra e de venda.</p>
       <div id="declaration"></div>
     </section>
@@ -159,6 +162,7 @@
 
     <section class="mv-card" aria-labelledby="div-decl-title">
       <h2 id="div-decl-title" class="mv-label">Para a declaração</h2>
+      <p class="mv-hint">Linhas do quadro 8 A prontas a copiar na <a href="?vista=declaracao" data-tab="declaracao">vista Declaração</a>.</p>
       <div id="div-declaration"></div>
     </section>
 
@@ -171,6 +175,63 @@
         <li><strong>50%.</strong> Se englobar, os dividendos de empresas com sede em Portugal (e, com condições, noutros países da UE ou do EEE) contam só a 50%. Marque "Englobar a 50%" em cada um que se aplique; os de fundos e ETF contam por inteiro.</li>
         <li>Esta ferramenta ajuda a organizar e conferir. Não é aconselhamento fiscal: confirme códigos, países e valores no Portal das Finanças.</li>
       </ul>
+    </details>
+  </div>
+</div>
+
+<div id="view-transacoes" hidden>
+  <div class="mv-view-bar">
+    <h2 class="mv-visually-hidden">Transações</h2>
+    <div class="mv-actions">
+      <button type="button" id="tx-clear" class="mv-btn secondary">Apagar todas</button>
+      <button type="button" id="tx-export" class="mv-btn secondary">Exportar CSV</button>
+      <button type="button" id="tx-import" class="mv-btn btn-primary">Importar transações</button>
+    </div>
+  </div>
+  <section id="tx-empty" class="mv-card mv-empty" hidden aria-labelledby="tx-empty-title">
+    <h2 id="tx-empty-title" class="mv-title">Calcular as vendas por FIFO</h2>
+    <p>Importe todas as compras e vendas desde a abertura da conta. A ferramenta junta cada venda às compras mais antigas ainda em carteira (FIFO, como manda o CIRS), compara com as vendas que já tem e mostra os lotes que continuam em carteira.</p>
+    <p>Na Degiro: Atividade → Transações (ou Extrato de conta), escolha a data de início da conta e exporte em CSV. Para outras corretoras, preencha o modelo.</p>
+    <p class="mv-actions">
+      <button type="button" class="mv-btn btn-primary" data-action="tx-import">Importar transações</button>
+      <button type="button" id="tx-template" class="mv-btn secondary">Descarregar o modelo CSV</button>
+    </p>
+  </section>
+
+  <div id="tx-content" hidden>
+    <h2 class="mv-title">FIFO de <span id="tx-year"></span></h2>
+    <p class="mv-meta" id="tx-meta"></p>
+
+    <section id="tx-problems" class="mv-card mv-problems" hidden aria-labelledby="tx-problems-title">
+      <div class="mv-bar">
+        <h3 id="tx-problems-title" class="mv-label">A resolver</h3>
+        <button type="button" id="tx-convert" class="mv-btn secondary mv-btn-sm" hidden>Converter com o câmbio do BCE</button>
+      </div>
+      <ul id="tx-problem-list" class="mv-problem-list"></ul>
+    </section>
+
+    <section class="mv-card" aria-labelledby="tx-compare-title">
+      <div class="mv-bar">
+        <h3 id="tx-compare-title" class="mv-label">As suas vendas contra o FIFO</h3>
+        <div class="mv-actions">
+          <button type="button" id="tx-link" class="mv-btn secondary mv-btn-sm" hidden></button>
+          <button type="button" id="tx-use" class="mv-btn secondary mv-btn-sm">Usar as vendas do FIFO</button>
+        </div>
+      </div>
+      <p class="mv-hint" id="tx-compare-summary"></p>
+      <p class="mv-hint">Agrupado por corretora, título e dia de venda. Títulos escritos à mão (NET, IWDA…) ligam-se ao ISIN pela venda com a mesma data e as mesmas unidades. "Usar as vendas do FIFO" troca as vendas do ano nas corretoras destas transações pelos lotes do FIFO; as outras corretoras ficam como estão.</p>
+      <div class="mv-table-wrap"><table class="mv-table" id="tx-compare"></table></div>
+    </section>
+
+    <section class="mv-card" aria-labelledby="tx-open-title">
+      <h3 id="tx-open-title" class="mv-label">Em carteira <span id="tx-open-count" class="mv-count"></span></h3>
+      <p class="mv-hint">Os lotes por vender, pela ordem em que o FIFO os vende. Os de menos de 1 ano, vendidos agora, contam para o englobamento obrigatório no último escalão.</p>
+      <div class="mv-table-wrap"><table class="mv-table" id="tx-open"></table></div>
+    </section>
+
+    <details class="mv-card mv-notes">
+      <summary>Transações <span id="tx-count" class="mv-count"></span></summary>
+      <div class="mv-table-wrap"><table class="mv-table" id="tx-table"></table></div>
     </details>
   </div>
 </div>
@@ -212,6 +273,52 @@
     <section class="mv-card" aria-labelledby="sim-result-title">
       <h3 id="sim-result-title" class="mv-label">Comparação</h3>
       <div id="sim-result" aria-live="polite"></div>
+    </section>
+  </div>
+</div>
+
+<div id="view-declaracao" hidden>
+  <h2 class="mv-title">Declaração de <span id="decl-year"></span></h2>
+  <p class="mv-meta">As linhas dos anexos, com os países em código numérico como no Portal. Confirme os títulos e as corretoras primeiro; os botões "Copiar" levam as linhas em texto separado por tabulações, para colar numa folha e conferir.</p>
+  <p id="decl-empty" class="mv-card mv-none" hidden>Não há vendas nem dividendos neste ano.</p>
+  <div id="decl-content" hidden>
+    <p id="decl-unset" class="mv-callout" hidden></p>
+    <div class="mv-two">
+      <section class="mv-card" aria-labelledby="decl-titles-title">
+        <h3 id="decl-titles-title" class="mv-label">Títulos</h3>
+        <p class="mv-hint">O país da fonte vem do ISIN (os dois primeiros caracteres). O código segue o tipo: G01 para ações; para ETF e fundos usa-se G20, mas há quem declare G01. Confirme no Portal.</p>
+        <div class="mv-table-wrap"><table class="mv-table mv-settings" id="decl-titles"></table></div>
+      </section>
+      <section class="mv-card" aria-labelledby="decl-brokers-title">
+        <h3 id="decl-brokers-title" class="mv-label">Corretoras</h3>
+        <p class="mv-hint">O país da contraparte é o da entidade com quem tem o contrato. Os extratos da Degiro falam no flatexDEGIRO Bank SE (Alemanha, DE); confirme no seu contrato.</p>
+        <div class="mv-table-wrap"><table class="mv-table mv-settings" id="decl-brokers"></table></div>
+      </section>
+    </div>
+
+    <section class="mv-card" id="decl-j92-card" aria-labelledby="decl-j92-title">
+      <div class="mv-bar"><h3 id="decl-j92-title" class="mv-label">Anexo J · quadro 9.2 A · mais-valias de fonte estrangeira</h3><button type="button" class="mv-btn secondary mv-btn-sm" data-copy="decl-j92">Copiar linhas</button></div>
+      <div class="mv-table-wrap"><table class="mv-table mv-decl" id="decl-j92"></table></div>
+    </section>
+
+    <section class="mv-card" id="decl-g9-card" aria-labelledby="decl-g9-title">
+      <div class="mv-bar"><h3 id="decl-g9-title" class="mv-label">Anexo G · quadro 9 · mais-valias em Portugal</h3><button type="button" class="mv-btn secondary mv-btn-sm" data-copy="decl-g9">Copiar linhas</button></div>
+      <p class="mv-hint">O Portal pode pedir também o NIF da entidade emitente ou do fundo; está no extrato do banco.</p>
+      <div class="mv-table-wrap"><table class="mv-table mv-decl" id="decl-g9"></table></div>
+    </section>
+
+    <section class="mv-card" id="decl-j8-card" aria-labelledby="decl-j8-title">
+      <div class="mv-bar"><h3 id="decl-j8-title" class="mv-label">Anexo J · quadro 8 A · dividendos de fonte estrangeira</h3><button type="button" class="mv-btn secondary mv-btn-sm" data-copy="decl-j8">Copiar linhas</button></div>
+      <p class="mv-hint">Agrupado por país. O código E11 é o habitual para dividendos; confirme no Portal. Declare o imposto que pagou de facto: a AT aplica o limite da convenção. Dividendos de empresas portuguesas com retenção de 28% só se declaram se englobar (anexo E).</p>
+      <div class="mv-table-wrap"><table class="mv-table" id="decl-j8"></table></div>
+    </section>
+
+    <section class="mv-card" aria-labelledby="decl-q11-title">
+      <div class="mv-bar"><h3 id="decl-q11-title" class="mv-label">Anexo J · quadro 11 · contas no estrangeiro</h3>
+        <div class="mv-actions"><button type="button" id="decl-add-account" class="mv-btn secondary mv-btn-sm">Adicionar conta</button><button type="button" class="mv-btn secondary mv-btn-sm" data-copy="decl-q11">Copiar linhas</button></div></div>
+      <p class="mv-hint">Todas as contas de depósitos ou de títulos abertas em instituições fora de Portugal, mesmo sem vendas. O IBAN está nos dados da conta da corretora.</p>
+      <p id="decl-accounts-missing" class="mv-callout" hidden></p>
+      <div class="mv-table-wrap"><table class="mv-table mv-settings" id="decl-q11"></table></div>
     </section>
   </div>
 </div>

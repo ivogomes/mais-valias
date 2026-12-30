@@ -64,7 +64,8 @@ const e = (cents) => (cents || 0) / 100;
 // The two scenarios.
 //   base: rendimento coletável without these incomes (euros)
 //   gains: { total, short, long } balances in cents (from summary())
-//   dividends: [{ gross, foreignTax, ptTax, half }] in cents; half = only 50% englobado (art. 40.º-A)
+//   dividends: [{ gross, foreignTax, ptTax, half, creditable? }] in cents; half = only 50% englobado
+//   (art. 40.º-A); creditable = the foreign tax Portugal accepts (treaty cap), foreignTax when absent
 export function simulate({ base, joint = false, brackets, gains, dividends = [] }) {
   const opts = { brackets, joint };
   const q = joint ? 2 : 1;
@@ -86,7 +87,7 @@ export function simulate({ base, joint = false, brackets, gains, dividends = [] 
   for (const d of dividends) {
     const tax = e(d.gross) * TAX_RATE;
     sepDivTax += tax;
-    sepCredit += Math.min(e(d.foreignTax), tax);
+    sepCredit += Math.min(e(d.creditable ?? d.foreignTax), tax);
   }
   const sepTotal = sepGainsSpecial + sepGainsGeneral + sepDivTax - sepCredit;
 
@@ -99,7 +100,7 @@ export function simulate({ base, joint = false, brackets, gains, dividends = [] 
   // The credit is capped at the part of the IRS that falls on each foreign income (shared pro rata).
   let allCredit = 0;
   dividends.forEach((d, i) => {
-    allCredit += Math.min(e(d.foreignTax), allBase ? (allTax * incl[i]) / allBase : 0);
+    allCredit += Math.min(e(d.creditable ?? d.foreignTax), allBase ? (allTax * incl[i]) / allBase : 0);
   });
   const allTotal = allTax - allCredit;
 

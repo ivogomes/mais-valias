@@ -77,8 +77,10 @@ export function importDividends(text) {
 }
 
 // Degiro: one row per movement. "Dividendo"/"Dividend" is the gross, "Imposto sobre dividendo"/
-// "Dividend Tax" the tax withheld abroad (negative). The currency sits in the "Variação"/"Change"
-// column and the amount in the unnamed column after it. Rows of one payment share date and ISIN.
+// "Dividend Tax" the tax withheld abroad (negative). The currency sits in the "Mudança"/"Variação"/
+// "Change" column and the amount in the unnamed column after it. Rows of one payment share date and
+// ISIN; Degiro sometimes posts a dividend and reverses it a few times (+1,05 / −1,05…), so the rows
+// are summed, not taken one by one.
 function fromDegiro(rows) {
   const header = rows[0].map(norm);
   const at = (names) => header.findIndex((h) => names.includes(h));
@@ -86,7 +88,7 @@ function fromDegiro(rows) {
   const iProduct = at(['produto', 'product']);
   const iIsin = at(['isin']);
   const iDesc = at(['descricao', 'description']);
-  const iCur = at(['variacao', 'change', 'mutatie']);
+  const iCur = at(['mudanca', 'variacao', 'change', 'mutatie']);
   const groups = new Map();
   for (const r of rows.slice(1)) {
     const desc = (r[iDesc] || '').toLowerCase();
@@ -129,6 +131,20 @@ export function exportDividendsCsv(dividends) {
   return `\uFEFF${lines.map((l) => l.map(quote).join(';')).join('\r\n')}\r\n`;
 }
 
+// ── Double-taxation credit ────────────────────────────────
+
+// Where Portugal has a tax treaty, the credit can't exceed the tax the treaty lets the source country
+// charge (art. 81.º, n.º 2 CIRS), even if more was withheld. Rates for portfolio dividends, in %.
+// Only the ones I'm sure of; other countries get no cap here (check the treaty).
+export const TREATY_RATES = { US: 15 };
+
+// The part of the tax withheld abroad that Portugal can credit, before the 28% (or englobamento) cap.
+export function creditable(d) {
+  const rate = TREATY_RATES[d.country];
+  const paid = d.foreignTax || 0;
+  return rate == null || d.gross == null ? paid : Math.min(paid, Math.round(d.gross * rate / 100));
+}
+
 // ── Summary ───────────────────────────────────────────────
 
 export function dividendSummary(dividends, year) {
@@ -137,7 +153,7 @@ export function dividendSummary(dividends, year) {
   let gross = 0; let foreignTax = 0; let ptTax = 0; let credit = 0;
   for (const d of list) {
     const tax28 = Math.round(d.gross * TAX_RATE);
-    const cr = Math.min(d.foreignTax || 0, tax28);
+    const cr = Math.min(creditable(d), tax28);
     gross += d.gross; foreignTax += d.foreignTax || 0; ptTax += d.ptTax || 0; credit += cr;
     const k = d.country || '';
     const g = byCountry.get(k) || { country: k, count: 0, gross: 0, foreignTax: 0, ptTax: 0, credit: 0 };
@@ -150,6 +166,7 @@ export function dividendSummary(dividends, year) {
     tax, // 28% minus the credit for tax paid abroad
     due: tax - ptTax,
     lost: foreignTax - credit, // withheld abroad above what Portugal credits (reclaim it there)
+    overTreaty: list.reduce((a, d) => a + (d.foreignTax || 0) - creditable(d), 0), // above the treaty rate
     byCountry: [...byCountry.values()].sort((a, b) => b.gross - a.gross),
   };
 }
@@ -161,6 +178,10 @@ export function dividendProblems(d) {
   if (d.gross == null) add('error', d.grossOrig != null ? `Falta converter para euros (${d.currency}). Use "Converter com o câmbio do BCE".` : 'Falta o valor bruto.');
   if (!d.country) add('warn', 'Falta o país da fonte (é pedido no anexo J).');
   if (d.gross && d.foreignTax > d.gross * 0.35) add('warn', 'O imposto retido no estrangeiro passa de 35% do bruto. Confirme os valores.');
+  const rate = TREATY_RATES[d.country];
+  if (rate != null && d.gross && d.foreignTax > Math.round(d.gross * rate / 100) + 1) {
+    add('warn', `Retenção de ${Math.round((d.foreignTax / d.gross) * 100)}% em ${countryName(d.country)}, acima dos ${rate}% da convenção: Portugal só aceita ${rate}% como crédito. Confirme o formulário W-8BEN na corretora; o excesso só se recupera no país de origem.`);
+  }
   return out;
 }
 

@@ -1,6 +1,6 @@
 // Simulador: the user's other income, the brackets, and the two scenarios side by side.
 import { summary, fmtEur, fmtSigned, fmtNum, parseNumber } from './model.js';
-import { yearOfDividend } from './dividends.js';
+import { yearOfDividend, creditable } from './dividends.js';
 import { simulate, bracketsFor, isDefaultBrackets, colectavelFromWork, DEFAULT_BRACKETS } from './tax.js';
 import { $, esc, state, save, view, brokers, numberField } from './state.js';
 
@@ -66,7 +66,7 @@ function renderResult() {
   const inp = inputs();
   const out = $('#sim-result');
   const gainsSum = summary(state.sales, year, brokers());
-  const divs = state.dividends.filter((d) => yearOfDividend(d) === year && d.gross != null);
+  const divs = state.dividends.filter((d) => yearOfDividend(d) === year && d.gross != null).map((d) => ({ ...d, creditable: creditable(d) }));
   if (inp.base == null) {
     out.innerHTML = '<p class="mv-none">Indique o rendimento coletável (ou calcule-o a partir do salário) para comparar os cenários.</p>';
     return;

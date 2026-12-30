@@ -2,7 +2,7 @@
 import { parseNumber, toCents, fmtEur, fmtSigned, fmtNum, fmtDate, TAX_RATE } from './model.js';
 import {
   newDividend, importDividends, exportDividendsCsv, dividendSummary, dividendProblems, applyRate,
-  countryOfIsin, countryName, yearOfDividend,
+  countryOfIsin, countryName, yearOfDividend, creditable,
 } from './dividends.js';
 import { $, esc, state, save, view, rateOn, loadRates, toast, download, amountField, numberField } from './state.js';
 import { openImport } from './importer.js';
@@ -29,7 +29,7 @@ export function renderDividends() {
   $('#div-stats').innerHTML = [
     stat('Dividendos brutos', fmtEur(s.gross), '', 'Antes de qualquer imposto'),
     stat('Retido no estrangeiro', fmtEur(s.foreignTax)),
-    stat('Crédito em Portugal', fmtEur(s.credit), '', 'Dupla tributação, até 28% do bruto'),
+    stat('Crédito em Portugal', fmtEur(s.credit), '', 'Até à taxa da convenção e aos 28%'),
     stat('Retido em Portugal', fmtEur(s.ptTax), '', 'Retenção na fonte'),
     stat(`IRS a ${Math.round(TAX_RATE * 100)}%`, fmtEur(s.tax), 'mv-stat-strong', '28% do bruto menos o crédito'),
     stat('Falta pagar', fmtEur(s.due), 'mv-stat-hero', 'Sem englobamento'),
@@ -39,7 +39,8 @@ export function renderDividends() {
   lost.hidden = s.lost <= 0;
   if (s.lost > 0) {
     lost.innerHTML = `<p><strong>${fmtEur(s.lost)} retidos no estrangeiro acima do que Portugal aceita como crédito.</strong>
-      Isso acontece quando a retenção passa da taxa da convenção (15% nos EUA com o formulário W-8BEN) ou dos 28%. O excesso não se recupera no IRS: só no país de origem.</p>`;
+      ${s.overTreaty > 0 ? `Destes, ${fmtEur(s.overTreaty)} são retenção acima da taxa da convenção (15% nos EUA): Portugal só credita essa taxa. Retenções de 30% nos EUA costumam querer dizer que a corretora não tem o formulário W-8BEN válido.` : 'Isso acontece quando a retenção passa dos 28%.'}
+      O excesso não se recupera no IRS: só no país de origem.</p>`;
   }
 
   const problems = state.dividends.flatMap((d) => dividendProblems(d).map((p) => ({ ...p, d })));
@@ -144,7 +145,7 @@ function updateForm() {
   const parts = [];
   if (d.gross != null) {
     const tax28 = Math.round(d.gross * TAX_RATE);
-    const credit = Math.min(d.foreignTax, tax28);
+    const credit = Math.min(creditable(d), tax28);
     parts.push(`28%: ${fmtEur(tax28)}`, `crédito: ${fmtEur(credit)}`, `falta pagar: ${fmtSigned(tax28 - credit - d.ptTax)}`);
     if (d.gross && d.foreignTax) parts.push(`retenção no estrangeiro: ${fmtNum((d.foreignTax / d.gross) * 100, 1)}%`);
   }
@@ -218,7 +219,7 @@ $('#div-convert').addEventListener('click', async (e) => {
 function importDialog() {
   openImport({
     title: 'Importar dividendos',
-    hint: 'Escolha o extrato de conta da Degiro em CSV (Caixa de entrada → Extrato de conta, ou Atividade → Extrato de conta → Exportar CSV), ou o CSV de dividendos desta ferramenta. Os valores em dólares são convertidos ao câmbio do BCE do dia de cada pagamento.',
+    hint: 'Escolha o extrato de conta da Degiro em CSV (Atividade → Extrato de conta → Exportar, ficheiro Account.csv), ou o CSV de dividendos desta ferramenta. Os valores em dólares são convertidos ao câmbio do BCE do dia de cada pagamento.',
     parse: (text) => {
       const { dividends, source } = importDividends(text);
       const gross = dividends.reduce((a, d) => a + (d.gross ?? 0), 0);

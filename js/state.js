@@ -7,10 +7,11 @@ export const $ = (sel) => document.querySelector(sel);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const tone = (cents) => (cents > 0 ? 'is-pos' : cents < 0 ? 'is-neg' : '');
 
-// Saved: sales, dividends, broker annexes, cached ECB rates, the simulator's inputs and custom brackets per year.
+// Saved: sales, dividends, transactions, broker annexes and countries, title settings (ISIN, kind, code,
+// country), foreign accounts, cached ECB rates, the simulator's inputs and custom brackets per year.
 export const state = load();
 function load() {
-  const empty = { sales: [], dividends: [], brokers: {}, rates: {}, sim: {}, brackets: {} };
+  const empty = { sales: [], dividends: [], transactions: [], brokers: {}, brokerCountry: {}, titles: {}, accounts: [], rates: {}, sim: {}, brackets: {} };
   try {
     const raw = JSON.parse(localStorage.getItem(KEY));
     if (raw && Array.isArray(raw.sales)) return { ...empty, ...raw };
@@ -23,7 +24,7 @@ export const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 const params = new URLSearchParams(location.search);
 export const view = {
   year: Number(params.get('ano')) || null,
-  tab: ['vendas', 'dividendos', 'simulador'].includes(params.get('vista')) ? params.get('vista') : 'vendas',
+  tab: ['vendas', 'dividendos', 'transacoes', 'simulador', 'declaracao'].includes(params.get('vista')) ? params.get('vista') : 'vendas',
   filter: '',
 };
 export function syncUrl() {

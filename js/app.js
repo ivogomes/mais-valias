@@ -1,14 +1,16 @@
 // Mais-valias: the page shell. The header (views and year) and one render for everything; each view
-// lives in its own module (sales-view.js, dividends-view.js, sim-view.js), the rules in model.js,
-// dividends.js and tax.js.
+// lives in its own module (sales-, dividends-, transactions-, sim- and declaration-view.js), the rules
+// in model.js, dividends.js, fifo.js, tax.js and annex.js.
 import { years, yearOf } from './model.js';
 import { yearOfDividend } from './dividends.js';
 import { $, state, view, syncUrl } from './state.js';
 import { initSales, renderSales, openSale, importSalesDialog } from './sales-view.js';
 import { initDividends, renderDividends } from './dividends-view.js';
 import { initSim, renderSim } from './sim-view.js';
+import { initTransactions, renderTransactions } from './transactions-view.js';
+import { initDeclaration, renderDeclaration } from './declaration-view.js';
 
-const TABS = { vendas: renderSales, dividendos: renderDividends, simulador: renderSim };
+const TABS = { vendas: renderSales, dividendos: renderDividends, transacoes: renderTransactions, simulador: renderSim, declaracao: renderDeclaration };
 
 // The year on screen: asked for in the URL, else the newest year with sales or dividends.
 function pickYear() {
@@ -30,7 +32,7 @@ function render() {
   syncUrl();
 }
 
-for (const init of [initSales, initDividends, initSim]) init(render);
+for (const init of [initSales, initDividends, initSim, initTransactions, initDeclaration]) init(render);
 
 document.addEventListener('click', (e) => {
   const tabLink = e.target.closest('a[data-tab]');

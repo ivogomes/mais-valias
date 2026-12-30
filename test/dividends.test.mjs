@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { importDividends, exportDividendsCsv, dividendSummary, applyRate, countryOfIsin, dividendProblems } from '../js/dividends.js';
+import { importDividends, exportDividendsCsv, dividendSummary, applyRate, countryOfIsin, dividendProblems, creditable } from '../js/dividends.js';
 
 // Degiro's account statement in Portuguese (quoted fields, decimal commas, an unnamed amount column).
 const DEGIRO = [
@@ -55,4 +55,35 @@ test('summary: 28% minus the credit, capped at 28% of the gross', () => {
   assert.equal(s.due, 1580 - 280);
   assert.equal(s.lost, 700); // Swiss 35% above the 28% Portugal credits
   assert.equal(s.byCountry[0].country, 'US');
+});
+
+// The 2026 layout: "T." and "Mudança" columns, and a dividend posted and reversed several times.
+const ACCOUNT = [
+  'Data,Hora,Data Valor,Produto,ISIN,Descrição,T.,Mudança,,Saldo,,ID da Ordem',
+  '17-03-2026,08:10,16-03-2026,EXAMPLE CORP,US0000000001,Imposto sobre dividendo,,USD,"0,30",USD,"0,70",',
+  '17-03-2026,08:10,16-03-2026,EXAMPLE CORP,US0000000001,Dividendo,,USD,"-1,00",USD,"0,40",',
+  '17-03-2026,07:49,16-03-2026,EXAMPLE CORP,US0000000001,Dividendo,,USD,"1,00",USD,"1,40",',
+  '17-03-2026,07:48,16-03-2026,EXAMPLE CORP,US0000000001,Imposto sobre dividendo,,USD,"-0,30",USD,"0,40",',
+  '17-03-2026,07:27,16-03-2026,EXAMPLE CORP,US0000000001,Dividendo,,USD,"1,00",USD,"0,70",',
+  '17-03-2026,07:26,16-03-2026,EXAMPLE CORP,US0000000001,Imposto sobre dividendo,,USD,"-0,30",USD,"-0,30",',
+  '03-01-2026,06:55,02-01-2026,,,Levantamento de divisa,"1,1749",USD,"-17,95",USD,"0,00",',
+  '02-01-2026,04:10,02-01-2026,,,Flatex Interest Income,,EUR,"0,00",EUR,"24,53",',
+].join('\n');
+
+test('Degiro 2026 statement: "Mudança" column, reversals netted', () => {
+  const { dividends } = importDividends(ACCOUNT);
+  assert.equal(dividends.length, 1);
+  assert.equal(dividends[0].grossOrig, 1);
+  assert.equal(dividends[0].taxOrig, 0.3);
+});
+
+test('credit capped at the treaty rate (US 15%), and flagged', () => {
+  const d = { id: 'x', date: '2026-02-13', gross: 1000, foreignTax: 300, ptTax: 0, country: 'US' };
+  assert.equal(creditable(d), 150);
+  assert.equal(creditable({ ...d, country: 'CH' }), 300);
+  const s = dividendSummary([d], 2026);
+  assert.equal(s.credit, 150);
+  assert.equal(s.overTreaty, 150);
+  assert.equal(s.tax, 280 - 150);
+  assert.match(dividendProblems(d).map((p) => p.text).join(' '), /W-8BEN/);
 });

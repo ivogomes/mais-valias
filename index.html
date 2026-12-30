@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mais-valias · Vendas de ações para o IRS</title>
-<meta name="description" content="Mais-valias: junte as vendas de ações do ano, confira câmbios e datas e prepare os anexos G e J do IRS.">
+<title>Mais-valias · Vendas, dividendos e IRS</title>
+<meta name="description" content="Mais-valias: junte as vendas de ações e os dividendos do ano, confira câmbios e datas, compare com e sem englobamento e prepare os anexos G e J do IRS.">
 <meta name="theme-color" content="#A4D5CF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1B3836" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,21 +27,30 @@
       <path d="M15 6 18.25 2.5 21.5 6Z" fill="var(--tool-teal)"/>
     </svg>
     <span class="tool-logo-text">Mais-valias</span>
-    <span class="mv-tagline">Vendas de ações para o IRS</span>
+    <span class="mv-tagline">Ações e dividendos no IRS</span>
   </h1>
+  <nav class="mv-nav" aria-label="Secções">
+    <a class="mv-tab" data-tab="vendas" href="?vista=vendas">Vendas</a>
+    <a class="mv-tab" data-tab="dividendos" href="?vista=dividendos">Dividendos</a>
+    <a class="mv-tab" data-tab="simulador" href="?vista=simulador">Simulador IRS</a>
+  </nav>
   <label class="mv-year">
-    <span>Ano das vendas</span>
+    <span>Ano</span>
     <select id="year" class="mv-input mv-input-sm"></select>
   </label>
-  <div class="mv-actions">
-    <button type="button" id="open-import" class="mv-btn secondary">Importar</button>
-    <button type="button" id="export" class="mv-btn secondary">Exportar CSV</button>
-    <button type="button" id="add" class="mv-btn btn-primary">Adicionar venda</button>
-  </div>
 </header>
 
 <main id="main" class="mv-main" tabindex="-1">
-  <section id="empty" class="mv-card mv-empty" hidden aria-labelledby="empty-title">
+<div id="view-vendas" hidden>
+  <div class="mv-view-bar">
+    <h2 class="mv-visually-hidden">Vendas</h2>
+    <div class="mv-actions">
+      <button type="button" id="sales-import" class="mv-btn secondary">Importar</button>
+      <button type="button" id="sales-export" class="mv-btn secondary">Exportar CSV</button>
+      <button type="button" id="sales-add" class="mv-btn btn-primary">Adicionar venda</button>
+    </div>
+  </div>
+  <section id="sales-empty" class="mv-card mv-empty" hidden aria-labelledby="empty-title">
     <h2 id="empty-title" class="mv-title">Ainda não há vendas</h2>
     <p>Importe a folha de cálculo (cole as linhas ou escolha um ficheiro .tsv ou .csv) ou adicione as vendas uma a uma. Cada linha é um lote vendido: quando foi comprado, por quanto, e por quanto foi vendido.</p>
     <p class="mv-actions">
@@ -50,7 +59,7 @@
     </p>
   </section>
 
-  <div id="content" hidden>
+  <div id="sales-content" hidden>
     <section aria-labelledby="summary-title">
       <h2 id="summary-title" class="mv-title">Resumo de <span id="summary-year"></span></h2>
       <p class="mv-meta" id="summary-meta"></p>
@@ -98,7 +107,7 @@
       <summary>Como é calculado, e o que confirmar</summary>
       <ul>
         <li><strong>Saldo.</strong> Mais-valia de cada venda = valor de venda − valor de compra − despesas. O saldo do ano junta ganhos e perdas de todas as vendas; se for positivo, a taxa especial é de 28%.</li>
-        <li><strong>Menos de 365 dias.</strong> Desde 2023, o saldo das vendas de títulos detidos menos de 365 dias é obrigatoriamente englobado quando o rendimento coletável (com esse saldo) chega ao último escalão. Nesse caso é tributado às taxas gerais, não a 28%. A estimativa acima não faz essa conta.</li>
+        <li><strong>Menos de 365 dias.</strong> Desde 2023, o saldo das vendas de títulos detidos menos de 365 dias é obrigatoriamente englobado quando o rendimento coletável (com esse saldo) chega ao último escalão. Nesse caso é tributado às taxas gerais, não a 28%. O simulador faz essa conta.</li>
         <li><strong>Englobamento.</strong> Pode optar por englobar tudo (compensa com rendimentos baixos). Só com englobamento um saldo negativo pode ser reportado aos 5 anos seguintes.</li>
         <li><strong>Câmbio.</strong> Valores em dólares são convertidos ao câmbio do dia de cada operação: o da compra para o custo, o da venda para o valor de realização. "Conferir câmbios" compara os seus totais com a taxa de referência do BCE (a que o Banco de Portugal publica).</li>
         <li><strong>FIFO.</strong> Quando vende parte de uma posição, consideram-se vendidas primeiro as unidades compradas há mais tempo.</li>
@@ -107,8 +116,107 @@
       </ul>
     </details>
   </div>
+</div>
 
-  <p class="mv-foot">Os dados ficam só neste navegador (armazenamento local). Exporte o CSV para ter uma cópia.</p>
+<div id="view-dividendos" hidden>
+  <div class="mv-view-bar">
+    <h2 class="mv-visually-hidden">Dividendos</h2>
+    <div class="mv-actions">
+      <button type="button" id="div-import" class="mv-btn secondary">Importar</button>
+      <button type="button" id="div-export" class="mv-btn secondary">Exportar CSV</button>
+      <button type="button" id="div-add" class="mv-btn btn-primary">Adicionar dividendo</button>
+    </div>
+  </div>
+  <section id="div-empty" class="mv-card mv-empty" hidden aria-labelledby="div-empty-title">
+    <h2 id="div-empty-title" class="mv-title">Ainda não há dividendos</h2>
+    <p>Importe o extrato de conta da Degiro (CSV): a ferramenta junta cada dividendo com o imposto retido nos EUA ou noutro país e converte para euros ao câmbio do BCE do dia. Também pode adicionar os de outras corretoras à mão.</p>
+    <p class="mv-actions">
+      <button type="button" class="mv-btn btn-primary" data-action="div-import">Importar extrato</button>
+      <button type="button" class="mv-btn secondary" data-action="div-add">Adicionar um dividendo</button>
+    </p>
+  </section>
+
+  <div id="div-content" hidden>
+    <section aria-labelledby="div-summary-title">
+      <h2 id="div-summary-title" class="mv-title">Dividendos de <span id="div-year"></span></h2>
+      <p class="mv-meta" id="div-meta"></p>
+      <dl class="mv-stats" id="div-stats"></dl>
+      <div id="div-lost" class="mv-callout" hidden></div>
+    </section>
+
+    <section id="div-problems" class="mv-card mv-problems" hidden aria-labelledby="div-problems-title">
+      <div class="mv-bar">
+        <h2 id="div-problems-title" class="mv-label">A rever antes de declarar</h2>
+        <button type="button" id="div-convert" class="mv-btn secondary mv-btn-sm" hidden>Converter com o câmbio do BCE</button>
+      </div>
+      <ul id="div-problem-list" class="mv-problem-list"></ul>
+    </section>
+
+    <section class="mv-card" aria-labelledby="div-table-title">
+      <h2 id="div-table-title" class="mv-label">Pagamentos <span id="div-count" class="mv-count"></span></h2>
+      <div class="mv-table-wrap"><table class="mv-table" id="div-table"></table></div>
+    </section>
+
+    <section class="mv-card" aria-labelledby="div-decl-title">
+      <h2 id="div-decl-title" class="mv-label">Para a declaração</h2>
+      <div id="div-declaration"></div>
+    </section>
+
+    <details class="mv-card mv-notes">
+      <summary>Como é calculado, e o que confirmar</summary>
+      <ul>
+        <li><strong>28%.</strong> Dividendos pagam 28% sobre o valor bruto (taxa liberatória em Portugal, taxa especial nos de fonte estrangeira), a não ser que opte pelo englobamento.</li>
+        <li><strong>Dupla tributação.</strong> O imposto retido no país de origem desconta-se ao IRS, até ao menor de dois valores: o que pagou lá, e o IRS português sobre esse rendimento. Nos EUA, com o formulário W-8BEN, a retenção é de 15%.</li>
+        <li><strong>Câmbio.</strong> Valores em moeda estrangeira são convertidos à taxa de referência do BCE do dia do pagamento.</li>
+        <li><strong>50%.</strong> Se englobar, os dividendos de empresas com sede em Portugal (e, com condições, noutros países da UE ou do EEE) contam só a 50%. Marque "Englobar a 50%" em cada um que se aplique; os de fundos e ETF contam por inteiro.</li>
+        <li>Esta ferramenta ajuda a organizar e conferir. Não é aconselhamento fiscal: confirme códigos, países e valores no Portal das Finanças.</li>
+      </ul>
+    </details>
+  </div>
+</div>
+
+<div id="view-simulador" hidden>
+  <h2 class="mv-title">Simulador de englobamento · <span id="sim-year"></span></h2>
+  <p class="mv-meta">Quanto IRS pagam as vendas e os dividendos do ano, com e sem englobamento, na declaração entregue em <span id="sim-decl-year"></span>. As deduções à coleta são iguais nos dois cenários, por isso a comparação não precisa delas.</p>
+
+  <div class="mv-sim">
+    <form id="sim-form" class="mv-card" aria-labelledby="sim-inputs-title" novalidate>
+      <h3 id="sim-inputs-title" class="mv-label">O resto dos seus rendimentos</h3>
+      <div class="mv-field">
+        <label for="sim-base">Rendimento coletável sem vendas nem dividendos (€)</label>
+        <input id="sim-base" name="base" class="mv-input" inputmode="decimal" aria-describedby="sim-base-hint">
+        <p id="sim-base-hint" class="mv-hint">Está na nota de liquidação do ano anterior, ou calcule-o abaixo.</p>
+      </div>
+      <label class="mv-check"><input type="checkbox" name="joint"> Tributação conjunta (casados ou unidos de facto)</label>
+
+      <details class="mv-more">
+        <summary>Calcular a partir do salário</summary>
+        <div class="mv-grid">
+          <div class="mv-field"><label for="sim-gross">Rendimento bruto anual (€)</label><input id="sim-gross" name="gross" class="mv-input" inputmode="decimal"></div>
+          <div class="mv-field"><label for="sim-ss">Segurança Social paga (€)</label><input id="sim-ss" name="socialSecurity" class="mv-input" inputmode="decimal"></div>
+          <div class="mv-field"><label for="sim-min">Dedução específica mínima (€)</label><input id="sim-min" name="minDeduction" class="mv-input" inputmode="decimal"></div>
+        </div>
+        <p class="mv-hint">Rendimento coletável = bruto − o maior entre a Segurança Social e a dedução mínima (8,54 × IAS). Só para trabalho dependente; outras categorias somam-se à parte.</p>
+        <p class="mv-actions"><button type="button" id="sim-use-work" class="mv-btn secondary mv-btn-sm">Usar este valor</button> <span id="sim-from-work" class="mv-hint" role="status"></span></p>
+      </details>
+
+      <details class="mv-more">
+        <summary>Escalões de IRS</summary>
+        <p id="sim-brackets-note" class="mv-hint"></p>
+        <div class="mv-table-wrap"><table class="mv-table mv-brackets" id="sim-brackets"></table></div>
+        <p class="mv-hint">Mais a taxa adicional de solidariedade: 2,5% entre 80 000 € e 250 000 €, 5% acima.</p>
+        <button type="button" id="sim-brackets-reset" class="mv-btn secondary mv-btn-sm" hidden>Repor os valores do ano</button>
+      </details>
+    </form>
+
+    <section class="mv-card" aria-labelledby="sim-result-title">
+      <h3 id="sim-result-title" class="mv-label">Comparação</h3>
+      <div id="sim-result" aria-live="polite"></div>
+    </section>
+  </div>
+</div>
+
+  <p class="mv-foot">Os dados ficam só neste navegador (armazenamento local). Exporte os CSV (vendas e dividendos) para ter uma cópia.</p>
 </main>
 
 <dialog id="sale-dialog" class="mv-dialog" aria-labelledby="sale-title">
@@ -152,10 +260,49 @@
   </form>
 </dialog>
 
+<dialog id="div-dialog" class="mv-dialog" aria-labelledby="div-title">
+  <form id="div-form" method="dialog">
+    <h2 id="div-title" class="mv-title">Dividendo</h2>
+    <div class="mv-grid">
+      <div class="mv-field"><label for="d-date">Data do pagamento</label><input id="d-date" name="date" type="date" class="mv-input" required></div>
+      <div class="mv-field"><label for="d-symbol">Título</label><input id="d-symbol" name="symbol" class="mv-input" autocomplete="off"></div>
+      <div class="mv-field"><label for="d-isin">ISIN</label><input id="d-isin" name="isin" class="mv-input mv-mono" autocomplete="off" maxlength="12"></div>
+      <div class="mv-field"><label for="d-country">País da fonte</label><input id="d-country" name="country" class="mv-input" maxlength="2" autocomplete="off" aria-describedby="d-country-hint"><span id="d-country-hint" class="mv-sub">Código de 2 letras; vem do ISIN</span></div>
+      <div class="mv-field"><label for="d-broker">Corretora</label><input id="d-broker" name="broker" class="mv-input" list="broker-list" autocomplete="off"></div>
+      <div class="mv-field"><label for="d-currency">Moeda</label><input id="d-currency" name="currency" class="mv-input" list="currency-list" maxlength="3" autocomplete="off"></div>
+    </div>
+    <fieldset class="mv-fieldset" id="div-orig" hidden>
+      <legend>Na moeda original</legend>
+      <div class="mv-grid">
+        <div class="mv-field"><label for="d-grossOrig">Bruto <span class="mv-cur"></span></label><input id="d-grossOrig" name="grossOrig" class="mv-input" inputmode="decimal"></div>
+        <div class="mv-field"><label for="d-taxOrig">Imposto retido <span class="mv-cur"></span></label><input id="d-taxOrig" name="taxOrig" class="mv-input" inputmode="decimal"></div>
+      </div>
+      <p><button type="button" id="div-fx-fill" class="mv-btn secondary mv-btn-sm">Converter com o câmbio do BCE</button></p>
+    </fieldset>
+    <fieldset class="mv-fieldset">
+      <legend>Em euros</legend>
+      <div class="mv-grid">
+        <div class="mv-field"><label for="d-gross">Bruto</label><input id="d-gross" name="gross" class="mv-input" inputmode="decimal" required></div>
+        <div class="mv-field"><label for="d-foreignTax">Retido no estrangeiro</label><input id="d-foreignTax" name="foreignTax" class="mv-input" inputmode="decimal"></div>
+        <div class="mv-field"><label for="d-ptTax">Retido em Portugal</label><input id="d-ptTax" name="ptTax" class="mv-input" inputmode="decimal"></div>
+      </div>
+    </fieldset>
+    <label class="mv-check"><input type="checkbox" name="half"> Englobar a 50% (empresa com sede em Portugal, ou na UE/EEE nas condições do art. 40.º-A)</label>
+    <div class="mv-field"><label for="d-notes">Notas</label><input id="d-notes" name="notes" class="mv-input"></div>
+    <p class="mv-hint" id="div-preview" aria-live="polite"></p>
+    <p class="mv-error" id="div-error" role="alert"></p>
+    <div class="mv-dialog-actions">
+      <span class="mv-spacer"></span>
+      <button type="button" class="mv-btn secondary" data-close>Cancelar</button>
+      <button type="submit" class="mv-btn btn-primary">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="import-dialog" class="mv-dialog" aria-labelledby="import-title">
   <form id="import-form" method="dialog">
-    <h2 id="import-title" class="mv-title">Importar vendas</h2>
-    <p class="mv-hint">Copie as linhas da folha de cálculo (com o cabeçalho) e cole aqui, ou escolha o ficheiro exportado (.tsv ou .csv). Aceita as colunas da sua folha ("C: Data", "V: Total €", "Comissões €", "Broker"…) e as do CSV desta ferramenta.</p>
+    <h2 id="import-title" class="mv-title">Importar</h2>
+    <p class="mv-hint" id="import-hint"></p>
     <div class="mv-field">
       <label for="import-file">Ficheiro</label>
       <input id="import-file" type="file" accept=".tsv,.csv,.txt,text/csv,text/tab-separated-values" class="mv-input">
@@ -165,7 +312,7 @@
       <textarea id="import-text" class="mv-input mv-mono" rows="8" spellcheck="false"></textarea>
     </div>
     <fieldset class="mv-fieldset mv-radios">
-      <legend>As vendas que já estão aqui</legend>
+      <legend>O que já está aqui</legend>
       <label><input type="radio" name="mode" value="replace" checked> Substituir por estas</label>
       <label><input type="radio" name="mode" value="append"> Manter e acrescentar estas</label>
     </fieldset>

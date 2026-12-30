@@ -290,3 +290,40 @@ textarea.mv-input { resize: vertical; }
 @media (prefers-reduced-motion: reduce) {
   .mv-btn, .mv-input, .mv-icon-btn { transition: none; }
 }
+
+/* ── Views (header tabs), simulator, checks ───────────── */
+.mv-nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.mv-tab {
+  padding: 7px 14px;
+  border-radius: 7px;
+  color: var(--tool-header-ink);
+  font-weight: 500;
+  font-size: 13px;
+  text-decoration: none;
+}
+.mv-tab:not([aria-current]):hover { background: color-mix(in srgb, var(--tool-header-ink) 10%, transparent); }
+.mv-tab[aria-current="page"] { background: var(--f-surface); color: var(--f-text); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+
+.mv-view-bar { display: flex; justify-content: flex-end; margin: -12px 0 12px; }
+
+.mv-check { display: flex; align-items: flex-start; gap: 8px; margin: 12px 0; font-size: 13px; cursor: pointer; }
+.mv-check input { margin-top: 2px; accent-color: var(--f-accent); width: 14px; height: 14px; flex: none; }
+
+.mv-more { margin-top: 14px; border-top: 1px solid var(--f-border); padding-top: 12px; }
+.mv-more summary { cursor: pointer; color: var(--f-accent-strong); font-weight: 500; font-size: 13px; }
+.mv-more[open] summary { margin-bottom: 12px; }
+
+.mv-sim { display: grid; grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr); gap: 20px; align-items: start; }
+.mv-sim > .mv-card { margin-top: 20px; }
+@media (max-width: 56rem) { .mv-sim { grid-template-columns: minmax(0, 1fr); } }
+
+.mv-input-num { width: 6.5rem; text-align: right; }
+.mv-brackets td, .mv-brackets th { padding: 4px 6px; vertical-align: middle; }
+
+.mv-compare th[scope="row"] { font-weight: 500; }
+.mv-compare .is-best { background: var(--f-accent-soft); }
+.mv-compare tfoot th, .mv-compare tfoot td { border-top: 1px solid var(--f-border-strong); }
+.mv-pill--best { background: var(--f-accent); color: var(--f-accent-ink); }
+.mv-pill--info { background: var(--f-accent-soft); color: var(--f-accent-strong); }
+.mv-sim-notes { margin: 14px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; }
+.mv-callout a, .mv-sim-notes a { color: var(--f-accent-strong); }

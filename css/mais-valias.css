@@ -167,6 +167,8 @@ textarea.mv-input { resize: vertical; }
 }
 .mv-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 20px; }
 .mv-two > .mv-card { margin-top: 20px; }
+.mv-two > * { min-width: 0; } /* wide tables scroll inside their card instead of stretching the column */
+.mv-stack > .mv-card { margin-top: 20px; }
 @media (max-width: 40rem) { .mv-two { grid-template-columns: minmax(0, 1fr); } }
 
 .mv-empty { max-width: 40rem; margin: 40px auto 0; }

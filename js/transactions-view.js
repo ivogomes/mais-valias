@@ -43,12 +43,14 @@ export function renderTransactions() {
 }
 
 let lastLinks = [];
+let lastRows = [];
 let lastFifoSales = [];
 
 function renderCompare(result, year) {
   const rows = compareSales(state.sales, result.sales, year, { isinOf });
   lastFifoSales = result.sales.filter((s) => yearOf(s) === year);
   lastLinks = rows.filter((r) => r.link);
+  lastRows = rows;
   const brokersInTx = [...new Set(state.transactions.map((t) => (t.broker || '').toLowerCase()))];
   const relevant = rows.filter((r) => r.fifo || brokersInTx.includes((r.broker || '').toLowerCase()));
   const label = { same: 'Igual', diff: 'Diferente', 'no-buy': 'Falta a compra', 'only-current': 'Só nas vendas', 'only-fifo': 'Só no FIFO' };
@@ -63,7 +65,7 @@ function renderCompare(result, year) {
   $('#tx-compare').innerHTML = `
     <caption class="mv-visually-hidden">Vendas de ${year}: as que estão nas Vendas contra o FIFO</caption>
     <thead>
-      <tr><th scope="col" rowspan="2">Venda</th><th scope="col" rowspan="2">Resultado</th><th scope="colgroup" colspan="2">Custo</th><th scope="colgroup" colspan="2">Mais-valia</th></tr>
+      <tr><th scope="col" rowspan="2">Venda</th><th scope="col" rowspan="2">Resultado</th><th scope="colgroup" colspan="2">Custo</th><th scope="colgroup" colspan="2">Mais-valia</th><th scope="col" rowspan="2"><span class="mv-visually-hidden">Ações</span></th></tr>
       <tr><th scope="col" class="num">Vendas</th><th scope="col" class="num">FIFO</th><th scope="col" class="num">Vendas</th><th scope="col" class="num">FIFO</th></tr>
     </thead>
     <tbody>${relevant.map((r) => `<tr class="${r.status === 'same' ? '' : 'is-flagged'}">
@@ -71,7 +73,8 @@ function renderCompare(result, year) {
       <td><span class="mv-status is-${r.status}">${label[r.status]}</span></td>
       <td class="num">${cell(r.current, 'cost')}</td><td class="num">${r.status === 'no-buy' ? '<span class="mv-missing">?</span>' : cell(r.fifo, 'cost')}</td>
       <td class="num ${tone(r.current?.gain)}">${r.current ? fmtSigned(r.current.gain) : '—'}</td><td class="num ${r.status === 'no-buy' ? '' : tone(r.fifo?.gain)}">${r.status === 'no-buy' ? '<span class="mv-missing">?</span>' : r.fifo ? fmtSigned(r.fifo.gain) : '—'}</td>
-    </tr>`).join('') || '<tr><td colspan="6" class="mv-none">Nada para comparar.</td></tr>'}</tbody>`;
+      <td class="mv-row-actions">${r.status === 'no-buy' ? `<button type="button" class="mv-link" data-add-buy="${esc(r.key)}">Adicionar compra</button>` : ''}</td>
+    </tr>`).join('') || '<tr><td colspan="7" class="mv-none">Nada para comparar.</td></tr>'}</tbody>`;
 }
 
 function renderOpen(open) {
@@ -214,9 +217,10 @@ const dialog = $('#tx-dialog');
 const form = $('#tx-form');
 let editing = null;
 
-export function openTx(id) {
+// `prefill`: fields for a new transaction (a missing purchase).
+export function openTx(id, prefill) {
   editing = id ? state.transactions.find((t) => t.id === id) : null;
-  const t = editing || newTx({ broker: state.transactions.at(-1)?.broker || '', qty: 1 });
+  const t = editing || newTx({ broker: state.transactions.at(-1)?.broker || '', qty: 1, ...prefill });
   $('#tx-title').textContent = editing ? 'Editar transação' : 'Adicionar transação';
   const f = form.elements;
   f.date.value = t.date; f.kind.value = t.qty < 0 ? 'sell' : 'buy'; f.symbol.value = t.symbol; f.isin.value = t.isin;
@@ -285,10 +289,22 @@ form.addEventListener('submit', (e) => {
 
 $('#tx-add').addEventListener('click', () => openTx());
 
+// A purchase the FIFO is missing: the sale's title, ISIN, broker, currency and the units still uncovered.
+function addMissingBuy(key) {
+  const r = lastRows.find((x) => x.key === key);
+  if (!r?.fifo) return;
+  const lots = lastFifoSales.filter((s) => s.buyTotal == null && s.broker === r.fifo.broker && s.sellDate === r.sellDate && (s.isin || s.symbol) === (r.fifo.isin || r.fifo.symbol));
+  const units = lots.reduce((n, s) => n + (s.sellUnits || 0), 0) || r.fifo.units;
+  const tx = state.transactions.find((t) => t.qty < 0 && t.date === r.sellDate && t.broker === r.fifo.broker && (t.isin || t.symbol) === (r.fifo.isin || r.fifo.symbol));
+  openTx(null, { symbol: tx?.symbol || r.symbol, isin: r.fifo.isin, broker: r.fifo.broker, currency: tx?.currency || 'EUR', qty: units, date: '' });
+}
+
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.editTx) openTx(b.dataset.editTx);
+  else if (b.dataset.addBuy) addMissingBuy(b.dataset.addBuy);
+  else if (b.dataset.action === 'tx-add') openTx();
   else if (b.dataset.deleteTx) {
     const i = state.transactions.findIndex((t) => t.id === b.dataset.deleteTx);
     if (i === -1) return;

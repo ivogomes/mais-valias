@@ -240,10 +240,16 @@
       <div class="mv-table-wrap"><table class="mv-table" id="tx-open"></table></div>
     </section>
 
-    <details class="mv-card mv-notes">
-      <summary>Transações <span id="tx-count" class="mv-count"></span></summary>
+    <section class="mv-card" aria-labelledby="tx-list-title">
+      <div class="mv-bar">
+        <h3 id="tx-list-title" class="mv-label">Transações <span id="tx-count" class="mv-count"></span></h3>
+        <div class="mv-actions">
+          <button type="button" class="mv-btn secondary mv-btn-sm" data-action="tx-add">Adicionar transação</button>
+        </div>
+      </div>
+      <p class="mv-hint">Use o lápis de cada linha para corrigir uma transação, ou o caixote para a apagar.</p>
       <div class="mv-table-wrap"><table class="mv-table" id="tx-table"></table></div>
-    </details>
+    </section>
   </div>
 </div>
 

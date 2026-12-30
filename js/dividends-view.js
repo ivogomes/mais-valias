@@ -1,4 +1,4 @@
-// Dividendos: summary, problems, the table, the annex J lines per country, the dividend dialog.
+// Dividendos: summary, problems, the table, the dividend dialog.
 import { parseNumber, toCents, fmtEur, fmtSigned, fmtNum, fmtDate, TAX_RATE } from './model.js';
 import {
   newDividend, importDividends, exportDividendsCsv, dividendSummary, dividendProblems, applyRate,
@@ -54,7 +54,6 @@ export function renderDividends() {
   $('#div-convert').hidden = !state.dividends.some((d) => d.gross == null && d.grossOrig != null);
 
   renderTable();
-  renderCountries(s);
 }
 
 function renderTable() {
@@ -82,23 +81,6 @@ function renderTable() {
     <caption class="mv-visually-hidden">Dividendos de ${year}</caption>
     <thead><tr><th scope="col">Data</th><th scope="col">Título</th><th scope="col">País da fonte</th><th scope="col" class="num">Bruto</th><th scope="col" class="num">Retido no estrangeiro</th><th scope="col" class="num">Retido em Portugal</th><th scope="col" class="num">Líquido</th><th scope="col"><span class="mv-visually-hidden">Ações</span></th></tr></thead>
     <tbody>${rows || `<tr><td colspan="8" class="mv-none">Nenhum dividendo em ${year}.</td></tr>`}</tbody>`;
-}
-
-function renderCountries(s) {
-  const plain = (cents) => (cents / 100).toFixed(2).replace('.', ',');
-  const foreign = s.byCountry.filter((g) => g.country !== 'PT');
-  const pt = s.byCountry.find((g) => g.country === 'PT');
-  $('#div-declaration').innerHTML = `
-    ${foreign.length ? `<h3 class="mv-sublabel">Anexo J · quadro 8 A (rendimentos de fonte estrangeira)</h3>
-    <div class="mv-table-wrap"><table class="mv-table">
-      <caption class="mv-visually-hidden">Dividendos de fonte estrangeira por país</caption>
-      <thead><tr><th scope="col">País da fonte</th><th scope="col" class="num">Pagamentos</th><th scope="col" class="num">Rendimento bruto</th><th scope="col" class="num">Imposto pago no estrangeiro</th><th scope="col" class="num">Crédito estimado</th></tr></thead>
-      <tbody>${foreign.map((g) => `<tr><th scope="row">${esc(countryName(g.country))}${g.country ? ` <span class="mv-sub">${esc(g.country)}</span>` : ''}</th><td class="num">${g.count}</td><td class="num">${plain(g.gross)}</td><td class="num">${plain(g.foreignTax)}</td><td class="num">${plain(g.credit)}</td></tr>`).join('')}</tbody>
-    </table></div>
-    <p class="mv-hint">Uma linha por pagamento no Portal, ou agrupado por país, conforme o que o formulário pedir. Com corretora em Portugal, os dividendos estrangeiros podem já ter retenção portuguesa: confirme no extrato.</p>` : ''}
-    ${pt ? `<h3 class="mv-sublabel">Portugal</h3>
-    <p class="mv-hint">${pt.count} ${pt.count === 1 ? 'pagamento' : 'pagamentos'}, ${fmtEur(pt.gross)} brutos e ${fmtEur(pt.ptTax)} retidos. Com a retenção de 28% na fonte, não precisa de os declarar, a não ser que opte pelo englobamento (anexo E), e aí contam a 50%.</p>` : ''}
-    ${!s.count ? `<p class="mv-none">Nenhum dividendo em ${view.year}.</p>` : ''}`;
 }
 
 // ── Dividend dialog ───────────────────────────────────────

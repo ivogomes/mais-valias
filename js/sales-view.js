@@ -1,4 +1,4 @@
-// Vendas: summary, problems, per broker and title, the sales table, the declaration lines, the sale dialog.
+// Vendas: summary, problems, per broker and title, the sales table, the sale dialog.
 import {
   importSales, exportCsv, newSale, summary, problems, yearOf, gainOf, daysHeld, isShortTerm,
   annexOf, parseNumber, toCents, eurFrom, impliedRate, fmtEur, fmtSigned, fmtNum, fmtDate, TAX_RATE,
@@ -51,7 +51,6 @@ export function renderSales() {
   renderBrokers(sum, b);
   renderSymbols(sum);
   renderTable(b);
-  renderDeclaration(b);
 }
 
 function renderProblems() {
@@ -131,30 +130,6 @@ export const rowActions = (kind, id, what) => `
     <svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button>
   <button type="button" class="mv-icon-btn mv-icon-btn--danger" data-delete-${kind}="${esc(id)}" aria-label="Apagar ${what}" title="Apagar">
     <svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/></svg></button>`;
-
-function renderDeclaration(b) {
-  const { year } = view;
-  const ofYear = state.sales.filter((s) => yearOf(s) === year).sort((a, c) => a.sellDate.localeCompare(c.sellDate));
-  const groups = { J: [], G: [], '': [] };
-  for (const s of ofYear) groups[annexOf(s, b)].push(s);
-  const ymd = (iso) => (iso ? iso.split('-').map((p) => `<td class="num">${Number(p)}</td>`).join('') : '<td></td><td></td><td></td>');
-  const plain = (cents) => (cents == null ? '' : (cents / 100).toFixed(2).replace('.', ','));
-  const titles = { J: 'Anexo J · quadro 9.2 A (corretoras no estrangeiro)', G: 'Anexo G · quadro 9 (corretoras em Portugal)', '': 'Corretora sem anexo escolhido' };
-  $('#declaration').innerHTML = Object.entries(groups).filter(([, list]) => list.length).map(([annex, list]) => {
-    const tot = list.reduce((a, s) => ({ sell: a.sell + s.sellTotal, buy: a.buy + s.buyTotal, fees: a.fees + (s.fees || 0) }), { sell: 0, buy: 0, fees: 0 });
-    return `<h3 class="mv-sublabel">${titles[annex]}</h3>
-    ${annex === '' ? '<p class="mv-hint">Escolha o anexo de cada corretora em "Por corretora".</p>' : ''}
-    <div class="mv-table-wrap"><table class="mv-table mv-decl">
-      <caption class="mv-visually-hidden">${titles[annex]}</caption>
-      <thead>
-        <tr><th scope="col" rowspan="2">Título</th><th scope="colgroup" colspan="4">Realização</th><th scope="colgroup" colspan="4">Aquisição</th><th scope="col" rowspan="2" class="num">Despesas</th></tr>
-        <tr><th scope="col" class="num">Ano</th><th scope="col" class="num">Mês</th><th scope="col" class="num">Dia</th><th scope="col" class="num">Valor</th><th scope="col" class="num">Ano</th><th scope="col" class="num">Mês</th><th scope="col" class="num">Dia</th><th scope="col" class="num">Valor</th></tr>
-      </thead>
-      <tbody>${list.map((s) => `<tr><th scope="row">${esc(s.symbol)}</th>${ymd(s.sellDate)}<td class="num">${plain(s.sellTotal)}</td>${ymd(s.buyDate)}<td class="num">${plain(s.buyTotal)}</td><td class="num">${plain(s.fees || 0)}</td></tr>`).join('')}</tbody>
-      <tfoot><tr><th scope="row">Total</th><td colspan="3"></td><td class="num">${plain(tot.sell)}</td><td colspan="3"></td><td class="num">${plain(tot.buy)}</td><td class="num">${plain(tot.fees)}</td></tr></tfoot>
-    </table></div>`;
-  }).join('') || `<p class="mv-none">Nenhuma venda em ${year}.</p>`;
-}
 
 // ── Sale dialog ───────────────────────────────────────────
 

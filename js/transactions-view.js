@@ -1,9 +1,10 @@
 // Transações: the buy and sell history, the year's sales rebuilt by FIFO and compared with the ones
 // entered, and the positions still held.
-import { yearOf, fmtEur, fmtSigned, fmtNum, fmtDate } from './model.js';
-import { importTransactions, exportTransactionsCsv, fifo, compareSales, txInEuros, daysTo365 } from './fifo.js';
+import { yearOf, fmtEur, fmtSigned, fmtNum, fmtDate, parseNumber, toCents } from './model.js';
+import { importTransactions, exportTransactionsCsv, fifo, compareSales, txInEuros, daysTo365, newTx, sortTx } from './fifo.js';
 import { titleInfo, nameForIsin } from './annex.js';
-import { $, esc, tone, state, save, view, loadRates, toast, download } from './state.js';
+import { $, esc, tone, state, save, view, rateOn, loadRates, describeFailed, toast, download, amountField, numberField } from './state.js';
+import { rowActions } from './sales-view.js';
 import { openImport } from './importer.js';
 
 let rerender = () => {};
@@ -30,7 +31,7 @@ export function renderTransactions() {
   $('#tx-meta').textContent = `${state.transactions.length} transações de ${state.transactions[0].date.slice(0, 4)} a ${state.transactions.at(-1).date.slice(0, 4)}. Em ${year}, o FIFO dá ${ofYear.length} ${ofYear.length === 1 ? 'lote vendido' : 'lotes vendidos'}.`;
 
   const issues = [
-    ...(unconverted.length ? [{ level: 'error', text: `${unconverted.length} transações em moeda estrangeira sem valor em euros. Use "Converter com o câmbio do BCE".` }] : []),
+    ...(unconverted.length ? [{ level: 'error', text: `${unconverted.length} ${unconverted.length === 1 ? 'transação' : 'transações'} em moeda estrangeira sem valor em euros. Use "Converter com o câmbio do BCE", ou edite-as e escreva o valor em euros.` }] : []),
     ...result.problems.filter((p) => yearOf({ sellDate: p.tx.date }) === year).map((p) => ({ level: 'error', text: p.text })),
   ];
   $('#tx-problems').hidden = !issues.length;
@@ -50,7 +51,7 @@ function renderCompare(result, year) {
   lastLinks = rows.filter((r) => r.link);
   const brokersInTx = [...new Set(state.transactions.map((t) => (t.broker || '').toLowerCase()))];
   const relevant = rows.filter((r) => r.fifo || brokersInTx.includes((r.broker || '').toLowerCase()));
-  const label = { same: 'Igual', diff: 'Diferente', 'only-current': 'Só nas vendas', 'only-fifo': 'Só no FIFO' };
+  const label = { same: 'Igual', diff: 'Diferente', 'no-buy': 'Falta a compra', 'only-current': 'Só nas vendas', 'only-fifo': 'Só no FIFO' };
   const counts = relevant.reduce((a, r) => ({ ...a, [r.status]: (a[r.status] || 0) + 1 }), {});
   $('#tx-compare-summary').textContent = relevant.length
     ? Object.entries(label).filter(([k]) => counts[k]).map(([k, l]) => `${l}: ${counts[k]}`).join(' · ')
@@ -68,8 +69,8 @@ function renderCompare(result, year) {
     <tbody>${relevant.map((r) => `<tr class="${r.status === 'same' ? '' : 'is-flagged'}">
       <th scope="row"><span class="mv-symbol">${esc(r.current?.symbol || r.symbol)}${r.link ? ` <span class="mv-sub mv-inline">= ${esc(r.link.isin)}</span>` : ''}</span><span class="mv-sub">${esc(r.broker)} · ${fmtDate(r.sellDate)} · ${fmtNum((r.current || r.fifo).units)} un.${r.current && r.fifo && r.current.lots !== r.fifo.lots ? ` · ${r.current.lots} vs ${r.fifo.lots} lotes` : ''}</span></th>
       <td><span class="mv-status is-${r.status}">${label[r.status]}</span></td>
-      <td class="num">${cell(r.current, 'cost')}</td><td class="num">${cell(r.fifo, 'cost')}</td>
-      <td class="num ${tone(r.current?.gain)}">${r.current ? fmtSigned(r.current.gain) : '—'}</td><td class="num ${tone(r.fifo?.gain)}">${r.fifo ? fmtSigned(r.fifo.gain) : '—'}</td>
+      <td class="num">${cell(r.current, 'cost')}</td><td class="num">${r.status === 'no-buy' ? '<span class="mv-missing">?</span>' : cell(r.fifo, 'cost')}</td>
+      <td class="num ${tone(r.current?.gain)}">${r.current ? fmtSigned(r.current.gain) : '—'}</td><td class="num ${r.status === 'no-buy' ? '' : tone(r.fifo?.gain)}">${r.status === 'no-buy' ? '<span class="mv-missing">?</span>' : r.fifo ? fmtSigned(r.fifo.gain) : '—'}</td>
     </tr>`).join('') || '<tr><td colspan="6" class="mv-none">Nada para comparar.</td></tr>'}</tbody>`;
 }
 
@@ -92,7 +93,7 @@ function renderList() {
   $('#tx-count').textContent = list.length;
   $('#tx-table').innerHTML = `
     <caption class="mv-visually-hidden">Transações</caption>
-    <thead><tr><th scope="col">Data</th><th scope="col">Título</th><th scope="col">Operação</th><th scope="col" class="num">Unidades</th><th scope="col" class="num">Preço</th><th scope="col" class="num">Valor</th><th scope="col" class="num">Despesas</th></tr></thead>
+    <thead><tr><th scope="col">Data</th><th scope="col">Título</th><th scope="col">Operação</th><th scope="col" class="num">Unidades</th><th scope="col" class="num">Preço</th><th scope="col" class="num">Valor</th><th scope="col" class="num">Despesas</th><th scope="col"><span class="mv-visually-hidden">Ações</span></th></tr></thead>
     <tbody>${list.map((t) => `<tr>
       <td>${fmtDate(t.date)}</td>
       <th scope="row"><span class="mv-symbol">${esc(nameForIsin(t.isin, t.symbol, state.titles))}</span><span class="mv-sub">${esc(t.isin)} · ${esc(t.broker)}</span></th>
@@ -100,15 +101,17 @@ function renderList() {
       <td class="num">${fmtNum(Math.abs(t.qty))}</td>
       <td class="num">${t.price == null ? '—' : `${fmtNum(t.price)} ${esc(t.currency)}`}</td>
       <td class="num">${t.value == null ? `<span class="mv-missing">${fmtNum(t.valueOrig)} ${esc(t.currency)}</span>` : fmtEur(t.value)}</td>
-      <td class="num">${t.fees ? fmtEur(t.fees) : '—'}</td></tr>`).join('')}</tbody>`;
+      <td class="num">${t.fees ? fmtEur(t.fees) : '—'}</td>
+      <td class="mv-row-actions">${rowActions('tx', t.id, `${t.qty > 0 ? 'compra' : 'venda'} de ${nameForIsin(t.isin, t.symbol, state.titles)} em ${fmtDate(t.date)}`)}</td></tr>`).join('')}</tbody>`;
 }
 
 // ── Actions ───────────────────────────────────────────────
 
+// → { n: converted, failed: [{ currency, reason }] }. Throws only when no rate could be fetched at all.
 async function convertAll() {
   const todo = state.transactions.filter((t) => t.value == null && t.valueOrig != null);
-  if (!todo.length) return 0;
-  await loadRates(todo.map((t) => ({ currency: t.currency, date: t.date })));
+  if (!todo.length) return { n: 0, failed: [] };
+  const { failed } = await loadRates(todo.map((t) => ({ currency: t.currency, date: t.date })));
   let n = 0;
   state.transactions = state.transactions.map((t) => {
     const rate = t.value == null ? state.rates[`${t.currency}:${t.date}`] : null;
@@ -117,16 +120,21 @@ async function convertAll() {
     return txInEuros(t, rate);
   });
   save();
-  return n;
+  return { n, failed };
 }
+
+const convertedText = ({ n, failed }) => [
+  n ? `${n} ${n === 1 ? 'transação convertida' : 'transações convertidas'} com o câmbio do BCE.` : '',
+  failed.length ? `Sem câmbio para ${describeFailed(failed)}. Edite essas transações e escreva o valor em euros.` : '',
+].filter(Boolean).join(' ') || 'Nada para converter.';
 
 $('#tx-convert').addEventListener('click', async (e) => {
   const btn = e.currentTarget;
   btn.disabled = true;
   try {
-    const n = await convertAll();
+    const out = await convertAll();
     rerender();
-    toast(`${n} transações convertidas com o câmbio do BCE.`);
+    toast(convertedText(out));
   } catch (err) {
     toast(err.message);
   } finally {
@@ -177,9 +185,9 @@ function importDialog() {
       save(); rerender();
       const undo = () => { state.transactions = before; save(); rerender(); };
       try {
-        await convertAll();
+        const out = await convertAll();
         rerender();
-        toast(`${items.length} transações importadas.`, undo);
+        toast(`${items.length} transações importadas.${out.failed.length ? ` ${convertedText(out)}` : ''}`, undo);
       } catch (err) {
         toast(`${items.length} transações importadas, mas sem câmbios: ${err.message}`, undo);
       }
@@ -198,4 +206,94 @@ $('#tx-clear').addEventListener('click', () => {
 });
 document.addEventListener('click', (e) => {
   if (e.target.closest('[data-action="tx-import"]')) importDialog();
+});
+
+// ── Edit one transaction ──────────────────────────────────
+
+const dialog = $('#tx-dialog');
+const form = $('#tx-form');
+let editing = null;
+
+export function openTx(id) {
+  editing = id ? state.transactions.find((t) => t.id === id) : null;
+  const t = editing || newTx({ broker: state.transactions.at(-1)?.broker || '', qty: 1 });
+  $('#tx-title').textContent = editing ? 'Editar transação' : 'Adicionar transação';
+  const f = form.elements;
+  f.date.value = t.date; f.kind.value = t.qty < 0 ? 'sell' : 'buy'; f.symbol.value = t.symbol; f.isin.value = t.isin;
+  f.broker.value = t.broker; f.qty.value = numberField(Math.abs(t.qty) || null); f.price.value = numberField(t.price);
+  f.currency.value = t.currency || 'EUR'; f.valueOrig.value = numberField(t.valueOrig);
+  f.value.value = amountField(t.value); f.fees.value = t.fees ? amountField(t.fees) : '';
+  $('#tx-error').textContent = '';
+  updateForm();
+  dialog.showModal();
+  f.date.focus();
+}
+
+function readForm() {
+  const f = form.elements;
+  const units = parseNumber(f.qty.value);
+  return {
+    date: f.date.value, symbol: f.symbol.value.trim(), isin: f.isin.value.trim().toUpperCase(), broker: f.broker.value.trim(),
+    qty: units == null ? null : Math.abs(units) * (f.kind.value === 'sell' ? -1 : 1),
+    price: parseNumber(f.price.value), currency: (f.currency.value.trim() || 'EUR').toUpperCase(),
+    valueOrig: parseNumber(f.valueOrig.value), value: toCents(f.value.value), fees: toCents(f.fees.value) ?? 0,
+  };
+}
+
+function updateForm() {
+  const t = readForm();
+  $('#tx-orig').hidden = t.currency === 'EUR';
+  form.querySelectorAll('.mv-cur').forEach((el) => { el.textContent = `(${t.currency})`; });
+}
+form.addEventListener('input', updateForm);
+
+// The value in the original currency: as typed, or units × price.
+const origOf = (t) => t.valueOrig ?? (t.qty != null && t.price != null ? Math.round(Math.abs(t.qty) * t.price * 100) / 100 : null);
+
+$('#tx-fx-fill').addEventListener('click', async () => {
+  const t = readForm();
+  $('#tx-error').textContent = '';
+  try {
+    const orig = origOf(t);
+    if (!t.date || orig == null) throw new Error(`Para converter, preencha a data e o valor (ou as unidades e o preço) em ${t.currency}.`);
+    const rate = await rateOn(t.currency, t.date);
+    form.elements.valueOrig.value = numberField(orig);
+    form.elements.value.value = amountField(Math.round(orig * rate * 100));
+    save();
+  } catch (err) {
+    $('#tx-error').textContent = err.message;
+  }
+});
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const t = readForm();
+  const missing = [!t.date && 'a data', !(t.symbol || t.isin) && 'o título ou o ISIN', !t.qty && 'as unidades'].filter(Boolean);
+  if (missing.length) { $('#tx-error').textContent = `Falta ${missing.join(', ')}.`; return; }
+  const fields = { ...t, valueOrig: t.currency === 'EUR' ? null : origOf(t) };
+  if (fields.value == null && t.currency === 'EUR' && t.price != null) fields.value = Math.round(Math.abs(t.qty) * t.price * 100);
+  if (fields.value == null && t.currency === 'EUR') { $('#tx-error').textContent = 'Preencha o valor em euros (ou o preço).'; return; }
+  const wasEditing = Boolean(editing);
+  if (editing) Object.assign(editing, fields);
+  else state.transactions.push(newTx(fields));
+  sortTx(state.transactions);
+  save();
+  dialog.close();
+  rerender();
+  toast(wasEditing ? 'Transação guardada.' : 'Transação adicionada.');
+});
+
+$('#tx-add').addEventListener('click', () => openTx());
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.editTx) openTx(b.dataset.editTx);
+  else if (b.dataset.deleteTx) {
+    const i = state.transactions.findIndex((t) => t.id === b.dataset.deleteTx);
+    if (i === -1) return;
+    const [gone] = state.transactions.splice(i, 1);
+    save(); rerender();
+    toast('Transação apagada.', () => { state.transactions.splice(i, 0, gone); save(); rerender(); });
+  }
 });

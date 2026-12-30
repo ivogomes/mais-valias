@@ -185,6 +185,7 @@
     <div class="mv-actions">
       <button type="button" id="tx-clear" class="mv-btn secondary">Apagar todas</button>
       <button type="button" id="tx-export" class="mv-btn secondary">Exportar CSV</button>
+      <button type="button" id="tx-add" class="mv-btn secondary">Adicionar</button>
       <button type="button" id="tx-import" class="mv-btn btn-primary">Importar transações</button>
     </div>
   </div>
@@ -221,6 +222,16 @@
       <p class="mv-hint" id="tx-compare-summary"></p>
       <p class="mv-hint">Agrupado por corretora, título e dia de venda. Títulos escritos à mão (NET, IWDA…) ligam-se ao ISIN pela venda com a mesma data e as mesmas unidades. "Usar as vendas do FIFO" troca as vendas do ano nas corretoras destas transações pelos lotes do FIFO; as outras corretoras ficam como estão.</p>
       <div class="mv-table-wrap"><table class="mv-table" id="tx-compare"></table></div>
+      <details class="mv-more">
+        <summary>O que quer dizer cada resultado</summary>
+        <dl class="mv-legend">
+          <dt><span class="mv-status is-same">Igual</span></dt><dd>O FIFO dá as mesmas unidades, custo, valor de venda e mais-valia que a venda registada (diferença até 1 €).</dd>
+          <dt><span class="mv-status is-diff">Diferente</span></dt><dd>A mesma venda, mas o FIFO chega a outro custo, valor ou mais-valia: os lotes de compra da folha não são os mais antigos, ou um dos valores foi convertido com outro câmbio. Compare as colunas para ver qual.</dd>
+          <dt><span class="mv-status is-no-buy">Falta a compra</span></dt><dd>A venda está nas transações, mas a compra não: o FIFO não sabe o custo. Importe o histórico desde a abertura da conta, ou adicione a compra à mão.</dd>
+          <dt><span class="mv-status is-only-current">Só nas vendas</span></dt><dd>Está nas Vendas, mas não nas transações importadas desta corretora.</dd>
+          <dt><span class="mv-status is-only-fifo">Só no FIFO</span></dt><dd>Está nas transações, mas não nas Vendas.</dd>
+        </dl>
+      </details>
     </section>
 
     <section class="mv-card" aria-labelledby="tx-open-title">
@@ -398,6 +409,42 @@
     <div class="mv-field"><label for="d-notes">Notas</label><input id="d-notes" name="notes" class="mv-input"></div>
     <p class="mv-hint" id="div-preview" aria-live="polite"></p>
     <p class="mv-error" id="div-error" role="alert"></p>
+    <div class="mv-dialog-actions">
+      <span class="mv-spacer"></span>
+      <button type="button" class="mv-btn secondary" data-close>Cancelar</button>
+      <button type="submit" class="mv-btn btn-primary">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="tx-dialog" class="mv-dialog" aria-labelledby="tx-title">
+  <form id="tx-form" method="dialog">
+    <h2 id="tx-title" class="mv-title">Transação</h2>
+    <div class="mv-grid">
+      <div class="mv-field"><label for="t-date">Data</label><input id="t-date" name="date" type="date" class="mv-input" required></div>
+      <div class="mv-field"><label for="t-kind">Operação</label><select id="t-kind" name="kind" class="mv-input"><option value="buy">Compra</option><option value="sell">Venda</option></select></div>
+      <div class="mv-field"><label for="t-symbol">Título</label><input id="t-symbol" name="symbol" class="mv-input" autocomplete="off"></div>
+      <div class="mv-field"><label for="t-isin">ISIN</label><input id="t-isin" name="isin" class="mv-input mv-mono" autocomplete="off" maxlength="12"></div>
+      <div class="mv-field"><label for="t-broker">Corretora</label><input id="t-broker" name="broker" class="mv-input" list="broker-list" autocomplete="off"></div>
+      <div class="mv-field"><label for="t-qty">Unidades</label><input id="t-qty" name="qty" class="mv-input" inputmode="decimal" required></div>
+      <div class="mv-field"><label for="t-price">Preço por unidade</label><input id="t-price" name="price" class="mv-input" inputmode="decimal"></div>
+      <div class="mv-field"><label for="t-currency">Moeda</label><input id="t-currency" name="currency" class="mv-input" list="currency-list" maxlength="3" autocomplete="off"></div>
+    </div>
+    <fieldset class="mv-fieldset" id="tx-orig" hidden>
+      <legend>Na moeda original</legend>
+      <div class="mv-grid">
+        <div class="mv-field"><label for="t-valueOrig">Valor <span class="mv-cur"></span></label><input id="t-valueOrig" name="valueOrig" class="mv-input" inputmode="decimal" aria-describedby="t-valueOrig-hint"><span id="t-valueOrig-hint" class="mv-sub">Unidades × preço, se ficar vazio</span></div>
+      </div>
+      <p><button type="button" id="tx-fx-fill" class="mv-btn secondary mv-btn-sm">Converter com o câmbio do BCE</button></p>
+    </fieldset>
+    <fieldset class="mv-fieldset">
+      <legend>Em euros</legend>
+      <div class="mv-grid">
+        <div class="mv-field"><label for="t-value">Valor</label><input id="t-value" name="value" class="mv-input" inputmode="decimal" aria-describedby="t-value-hint"><span id="t-value-hint" class="mv-sub">Pago na compra ou recebido na venda, sem despesas</span></div>
+        <div class="mv-field"><label for="t-fees">Despesas</label><input id="t-fees" name="fees" class="mv-input" inputmode="decimal"></div>
+      </div>
+    </fieldset>
+    <p class="mv-error" id="tx-error" role="alert"></p>
     <div class="mv-dialog-actions">
       <span class="mv-spacer"></span>
       <button type="button" class="mv-btn secondary" data-close>Cancelar</button>

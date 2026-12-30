@@ -339,4 +339,9 @@ textarea.mv-input { resize: vertical; }
 .mv-status.is-same { background: var(--f-accent-soft); color: var(--f-accent-strong); }
 .mv-status.is-diff { background: var(--f-warn-soft); color: var(--f-warn); }
 .mv-status.is-only-current, .mv-status.is-only-fifo { background: var(--f-danger-soft); color: var(--f-neg); }
+.mv-status.is-no-buy { background: var(--f-danger-soft); color: var(--f-neg); }
+.mv-legend { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; margin: 0; font-size: 13px; }
+.mv-legend dt { margin: 0; }
+.mv-legend dd { margin: 0; color: var(--f-muted); }
+@media (max-width: 560px) { .mv-legend { grid-template-columns: 1fr; } .mv-legend dd { margin-bottom: 6px; } }
 .mv-notes > .mv-table-wrap { margin-top: 12px; }

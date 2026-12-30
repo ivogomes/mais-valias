@@ -132,7 +132,7 @@ function fromDegiroAccount(rows) {
 // Euro value of a foreign-currency trade at `rate` (EUR per unit of its currency).
 export const txInEuros = (t, rate) => (t.value != null || t.valueOrig == null ? t : { ...t, value: Math.round(t.valueOrig * rate * 100) });
 
-const sortTx = (list) => list.sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || '') || (b.qty - a.qty));
+export const sortTx = (list) => list.sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || '') || (b.qty - a.qty));
 
 export function exportTransactionsCsv(list) {
   const keys = Object.keys(TX_LABELS);
@@ -225,8 +225,9 @@ export function compareSales(current, computed, year, { isinOf = (s) => s.isin, 
     const map = new Map();
     for (const s of list.filter((x) => yearOf(x) === year)) {
       const k = key(s);
-      const g = map.get(k) || { key: k, symbol: s.symbol, isin: isinOf(s) || '', broker: s.broker, sellDate: s.sellDate, units: 0, cost: 0, proceeds: 0, fees: 0, gain: 0, lots: 0 };
+      const g = map.get(k) || { key: k, symbol: s.symbol, isin: isinOf(s) || '', broker: s.broker, sellDate: s.sellDate, units: 0, cost: 0, proceeds: 0, fees: 0, gain: 0, lots: 0, noBuy: false };
       g.units = round(g.units + (s.sellUnits || 0));
+      if (s.buyTotal == null) g.noBuy = true;
       g.cost += s.buyTotal || 0; g.proceeds += s.sellTotal || 0; g.fees += s.fees || 0; g.gain += gainOf(s) || 0; g.lots++;
       map.set(k, g);
     }
@@ -234,7 +235,10 @@ export function compareSales(current, computed, year, { isinOf = (s) => s.isin, 
   };
   const a = group(current);
   const b = group(computed);
-  const statusOf = (x, y) => (!x ? 'only-fifo' : !y ? 'only-current'
+  // Statuses: same (within `tolerance` cents), diff (units, cost, value or gain differ), no-buy (the
+  // FIFO couldn't find the purchase, so its cost is unknown), only-current, only-fifo.
+  const statusOf = (x, y) => (!x ? (y.noBuy ? 'no-buy' : 'only-fifo') : !y ? 'only-current'
+    : y.noBuy ? 'no-buy'
     : Math.abs(x.units - y.units) > 1e-6 || Math.abs(x.cost - y.cost) > tolerance || Math.abs(x.proceeds - y.proceeds) > tolerance || Math.abs(x.gain - y.gain) > tolerance ? 'diff' : 'same');
   const rows = [];
   for (const k of new Set([...a.keys(), ...b.keys()])) {
@@ -247,7 +251,8 @@ export function compareSales(current, computed, year, { isinOf = (s) => s.isin, 
   // The pair is proposed as a link (title → ISIN) for the page to save.
   const sameSale = (x, y) => x.broker.toLowerCase() === y.broker.toLowerCase() && x.sellDate === y.sellDate && Math.abs(x.units - y.units) < 1e-6;
   for (const r of rows.filter((q) => q.status === 'only-current' && !q.current.isin)) {
-    const candidates = rows.filter((q) => q.status === 'only-fifo' && sameSale(r.current, q.fifo));
+    const unmatched = (q) => !q.current && q.fifo;
+    const candidates = rows.filter((q) => unmatched(q) && q.status !== 'merged' && sameSale(r.current, q.fifo));
     const back = rows.filter((q) => q.status === 'only-current' && !q.current.isin && candidates[0] && sameSale(q.current, candidates[0].fifo));
     if (candidates.length !== 1 || back.length !== 1) continue;
     const other = candidates[0];

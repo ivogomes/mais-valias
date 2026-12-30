@@ -107,3 +107,12 @@ test('compare: proposes linking a hand-typed title to the ISIN of the same sale'
   assert.equal(row.status, 'same');
   assert.deepEqual(row.link, { symbol: 'NET', isin: 'US18915M1071' });
 });
+
+test('compare: a sale whose purchase is missing from the transactions is "no-buy", not "diff"', () => {
+  const computed = fifo([tx('2026-04-16', -5, 50000, 100)]).sales;
+  const current = [newSale({ symbol: 'ACME', isin: 'IE0000000001', broker: 'Degiro', buyDate: '2023-01-02', buyUnits: 5, buyTotal: 30000, sellDate: '2026-04-16', sellUnits: 5, sellTotal: 50000, fees: 100 })];
+  const [row] = compareSales(current, computed, 2026);
+  assert.equal(row.status, 'no-buy');
+  const [alone] = compareSales([], computed, 2026);
+  assert.equal(alone.status, 'no-buy');
+});

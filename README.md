@@ -10,7 +10,9 @@ Gathers a year's investment income for the Portuguese IRS, in five views:
 - **Transações**: the full buy/sell history (Degiro Transactions.csv or Account.csv, or this tool's
   CSV for other brokers). Rebuilds the year's sold lots by FIFO per broker and ISIN, compares them with
   the sales entered (and links hand-typed tickers to ISINs by date and units), can replace them, and
-  lists the lots still held with the days left until 365.
+  lists the lots still held with the days left until 365. Transactions can be added, edited and
+  deleted by hand; sales whose purchase is missing show as "Falta a compra". Sales are not updated
+  from the transactions until "Usar as vendas do FIFO" is pressed.
 - **Simulador IRS**: the IRS these incomes add to the rest of the return, with and without
   englobamento, including the obligatory englobamento of the short-term balance in the top bracket,
   PT dividends at 50% when englobados, the solidarity surcharge and joint filing. Brackets per year

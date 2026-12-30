@@ -43,40 +43,85 @@ export function brokers() {
 
 // ── ECB rates (Frankfurter): EUR per 1 unit of a currency, cached as "USD:2026-04-16" ──
 
+// Quotes in hundredths of a currency (London in pence, Johannesburg in cents, Tel Aviv in agorot)
+// are converted through the main currency.
+const MINOR = { GBX: ['GBP', 100], ZAC: ['ZAR', 100], ILA: ['ILS', 100] };
+const quoteOf = (currency) => {
+  const c = String(currency || '').trim();
+  const m = MINOR[c.toUpperCase()] || (c === 'GBp' ? MINOR.GBX : null);
+  return m ? { quote: m[0], divisor: m[1] } : { quote: c.toUpperCase(), divisor: 1 };
+};
+
+async function fxGet(query) {
+  let res;
+  try {
+    res = await fetch(`${FX}?${query}`);
+  } catch {
+    throw new Error('Não foi possível contactar o serviço de câmbios (api.frankfurter.dev). Verifique a ligação à internet ou se um bloqueador de anúncios o está a impedir.');
+  }
+  if (!res.ok) throw new Error(`O serviço de câmbios respondeu com erro ${res.status}. Tente daqui a pouco.`);
+  const data = await res.json().catch(() => null);
+  if (!Array.isArray(data)) throw new Error('O serviço de câmbios devolveu uma resposta inesperada.');
+  return data;
+}
+
 export async function rateOn(currency, date) {
   const key = `${currency}:${date}`;
   if (state.rates[key]) return state.rates[key];
-  const res = await fetch(`${FX}?date=${date}&base=EUR&quotes=${encodeURIComponent(currency)}`);
-  if (!res.ok) throw new Error(`Câmbio indisponível (${res.status}).`);
-  const rate = (await res.json())[0]?.rate;
-  if (!rate) throw new Error(`Sem câmbio ${currency} para ${date}.`);
-  state.rates[key] = 1 / rate;
+  if (!date) throw new Error('Falta a data para procurar o câmbio.');
+  const { quote, divisor } = quoteOf(currency);
+  if (!/^[A-Z]{3}$/.test(quote)) throw new Error(`Moeda "${currency}" desconhecida.`);
+  // A week back covers weekends and holidays: the rate is the last one published on or before the date.
+  const from = new Date(Date.parse(`${date}T00:00:00Z`) - 7 * 86400000).toISOString().slice(0, 10);
+  const days = await fxGet(`from=${from}&to=${date}&base=EUR&quotes=${quote}`);
+  const last = days.filter((r) => r.date <= date && r.rate).at(-1);
+  if (!last) throw new Error(`O BCE não publica câmbio de ${currency} para ${date}.`);
+  state.rates[key] = 1 / last.rate / divisor;
   return state.rates[key];
 }
 
 // Rates for many dates: one request per currency for the whole period, then each date takes the last
 // published rate on or before it (weekends and holidays). pairs: [{ currency, date }].
+// → { failed: [{ currency, reason }] }: a currency that fails doesn't stop the others.
 export async function loadRates(pairs) {
   const byCur = new Map();
   for (const { currency, date } of pairs) {
-    if (!date || currency === 'EUR' || state.rates[`${currency}:${date}`]) continue;
+    if (!date || !currency || currency === 'EUR' || state.rates[`${currency}:${date}`]) continue;
     if (!byCur.has(currency)) byCur.set(currency, new Set());
     byCur.get(currency).add(date);
   }
+  const failed = [];
+  let network = null;
   for (const [cur, dates] of byCur) {
+    const { quote, divisor } = quoteOf(cur);
+    if (!/^[A-Z]{3}$/.test(quote)) { failed.push({ currency: cur, reason: 'moeda desconhecida' }); continue; }
     const sorted = [...dates].sort();
     const from = new Date(Date.parse(`${sorted[0]}T00:00:00Z`) - 10 * 86400000).toISOString().slice(0, 10);
-    const res = await fetch(`${FX}?from=${from}&to=${sorted.at(-1)}&base=EUR&quotes=${encodeURIComponent(cur)}`);
-    if (!res.ok) throw new Error(`Câmbio indisponível (${res.status}).`);
-    const days = (await res.json()).map((r) => [r.date, 1 / r.rate]);
+    let days;
+    try {
+      days = await fxGet(`from=${from}&to=${sorted.at(-1)}&base=EUR&quotes=${quote}`);
+    } catch (err) {
+      network = err;
+      failed.push({ currency: cur, reason: err.message });
+      continue;
+    }
+    const list = days.map((r) => [r.date, r.rate]).filter(([, r]) => r).sort(([a], [b]) => a.localeCompare(b));
+    let missing = 0;
     for (const d of sorted) {
       let rate = null;
-      for (const [day, r] of days) { if (day <= d) rate = r; else break; }
-      if (rate) state.rates[`${cur}:${d}`] = rate;
+      for (const [day, r] of list) { if (day <= d) rate = r; else break; }
+      if (rate) state.rates[`${cur}:${d}`] = 1 / rate / divisor;
+      else missing++;
     }
+    if (missing) failed.push({ currency: cur, reason: list.length ? `sem câmbio em ${missing} ${missing === 1 ? 'data' : 'datas'}` : 'o BCE não publica esta moeda' });
   }
   save();
+  // Nothing at all came back: say why instead of a partial result.
+  if (network && failed.length === byCur.size) throw network;
+  return { failed };
 }
+
+export const describeFailed = (failed) => failed.map((f) => `${f.currency}: ${f.reason}`).join('; ');
 
 // ── Toast with undo ──
 

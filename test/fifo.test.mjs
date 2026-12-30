@@ -116,3 +116,19 @@ test('compare: a sale whose purchase is missing from the transactions is "no-buy
   const [alone] = compareSales([], computed, 2026);
   assert.equal(alone.status, 'no-buy');
 });
+
+test('Degiro Transactions.csv, newer layout: "Valor EUR" without a currency column; euro trades get their value', () => {
+  const degiro = [
+    'Data,Hora,Produto,ISIN,Bolsa de referência,Bolsa,Quantidade,Preços,,Valor local,,Valor EUR,Taxa de Câmbio,Custo de câmbio,Custos de transação e/ou taxas de terceiros EUR,Total EUR,ID da Ordem',
+    '15-01-2024,09:10,ISHARES CORE MSCI WORLD,IE00B4L5Y983,EAM,XAMS,43,"85,61",EUR,"-3681,23",EUR,"-3681,23",,,"-1,60","-3682,83",abc',
+    '16-04-2026,15:30,NET,US18915M1071,NSY,XNYS,-10,"200,00",USD,"2000,00",USD,"1697,07","1,1785",,"-2,00","1695,07",def',
+  ].join('\n');
+  const { transactions } = importTransactions(degiro);
+  assert.deepEqual(transactions.map((t) => [t.currency, t.value, t.fees]), [['EUR', 368123, 160], ['USD', 169707, 200]]);
+});
+
+test('a euro transaction saved without a value takes units × price', async () => {
+  const { withEuroValue } = await import('../js/fifo.js');
+  assert.equal(withEuroValue(newTx({ currency: 'EUR', qty: -170, price: 0.86 })).value, 14620);
+  assert.equal(withEuroValue(newTx({ currency: 'USD', qty: 5, price: 10 })).value, null);
+});

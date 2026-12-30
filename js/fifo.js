@@ -44,20 +44,24 @@ export function importTransactions(text) {
     const iIsin = at('isin');
     const iQty = at('quantidade', 'quantity');
     const iPrice = at('precos', 'preco', 'price');
-    const iValue = at('valor', 'value');
+    // "Valor" (older files, currency in the next column) or "Valor EUR" / "Value EUR" (newer ones).
+    const iValue = at('valor', 'value', 'valoreur', 'valueeur', 'waardeeur');
+    const iLocal = at('valorlocal', 'localvalue', 'lokalewaarde');
     const iFees = header.findIndex((h) => h.startsWith('custos') || h.startsWith('transactionandor') || h.startsWith('transactioncosts'));
     const out = [];
     for (const r of rows.slice(1)) {
       const qty = parseNumber(r[iQty]);
       const date = parseDate(r[iDate]);
       if (!qty || !date) continue;
-      const value = parseNumber(r[iValue]);
-      out.push(newTx({
+      const value = iValue === -1 ? null : parseNumber(r[iValue]);
+      const local = iLocal === -1 ? null : parseNumber(r[iLocal]);
+      out.push(withEuroValue(newTx({
         date, time: (r[iTime] || '').trim(), symbol: (r[iProduct] || '').trim(), isin: (r[iIsin] || '').trim().toUpperCase(),
         broker: 'Degiro', qty, price: parseNumber(r[iPrice]), currency: (r[iPrice + 1] || 'EUR').trim().toUpperCase() || 'EUR',
         value: value == null ? null : Math.abs(Math.round(value * 100)),
+        valueOrig: local == null ? null : Math.abs(local),
         fees: iFees === -1 ? 0 : Math.abs(toCents(r[iFees]) ?? 0),
-      }));
+      })));
     }
     return { source: 'degiro', transactions: sortTx(out) };
   }
@@ -80,7 +84,7 @@ export function importTransactions(text) {
     value: (() => { const v = toCents(get(r, 'value')); return v == null ? null : Math.abs(v); })(),
     fees: Math.abs(toCents(get(r, 'fees')) ?? 0),
   }));
-  return { source: 'csv', transactions: sortTx(out) };
+  return { source: 'csv', transactions: sortTx(out.map(withEuroValue)) };
 }
 
 // Degiro's account statement (Extrato de conta / Account.csv): trades are rows like
@@ -127,6 +131,13 @@ function fromDegiroAccount(rows) {
     ...tx,
     fees: order && fees.has(order) ? Math.round((fees.get(order) * Math.abs(tx.qty)) / unitsByOrder.get(order)) : 0,
   }));
+}
+
+// A euro trade needs no rate: its value is the one in its own currency, or units × price.
+export function withEuroValue(t) {
+  if (t.value != null || String(t.currency || 'EUR').toUpperCase() !== 'EUR') return t;
+  const v = t.valueOrig ?? (t.price != null && t.qty ? Math.abs(t.qty) * t.price : null);
+  return v == null ? t : { ...t, currency: 'EUR', value: Math.abs(Math.round(v * 100)), valueOrig: null };
 }
 
 // Euro value of a foreign-currency trade at `rate` (EUR per unit of its currency).

@@ -1,7 +1,7 @@
 // Transações: the buy and sell history, the year's sales rebuilt by FIFO and compared with the ones
 // entered, and the positions still held.
 import { yearOf, fmtEur, fmtSigned, fmtNum, fmtDate, parseNumber, toCents } from './model.js';
-import { importTransactions, exportTransactionsCsv, fifo, compareSales, txInEuros, daysTo365, newTx, sortTx } from './fifo.js';
+import { importTransactions, exportTransactionsCsv, fifo, compareSales, txInEuros, daysTo365, newTx, sortTx, withEuroValue } from './fifo.js';
 import { titleInfo, nameForIsin } from './annex.js';
 import { $, esc, tone, state, save, view, rateOn, loadRates, describeFailed, toast, download, amountField, numberField } from './state.js';
 import { rowActions } from './sales-view.js';
@@ -23,7 +23,13 @@ export function renderTransactions() {
   $('#tx-clear').disabled = !has;
   if (!has) return;
 
-  const unconverted = state.transactions.filter((t) => t.value == null);
+  // Euro trades saved without a value (imported before "Valor EUR" was recognised): fill them in.
+  if (state.transactions.some((t) => t.value == null && withEuroValue(t) !== t)) {
+    state.transactions = state.transactions.map(withEuroValue);
+    save();
+  }
+  const unconverted = state.transactions.filter((t) => t.value == null && t.currency !== 'EUR');
+  const noValue = state.transactions.filter((t) => t.value == null && t.currency === 'EUR');
   $('#tx-convert').hidden = !unconverted.length;
   const result = run();
   const ofYear = result.sales.filter((s) => yearOf(s) === year);
@@ -32,6 +38,7 @@ export function renderTransactions() {
 
   const issues = [
     ...(unconverted.length ? [{ level: 'error', text: `${unconverted.length} ${unconverted.length === 1 ? 'transação' : 'transações'} em moeda estrangeira sem valor em euros. Use "Converter com o câmbio do BCE", ou edite-as e escreva o valor em euros.` }] : []),
+    ...(noValue.length ? [{ level: 'error', text: `${noValue.length} ${noValue.length === 1 ? 'transação em euros não tem' : 'transações em euros não têm'} valor. Edite-as e escreva o valor, ou volte a importar o ficheiro.` }] : []),
     ...result.problems.filter((p) => yearOf({ sellDate: p.tx.date }) === year).map((p) => ({ level: 'error', text: p.text })),
   ];
   $('#tx-problems').hidden = !issues.length;
@@ -175,7 +182,7 @@ function importDialog() {
     parse: (text) => {
       const { transactions, source } = importTransactions(text);
       const buys = transactions.filter((t) => t.qty > 0).length;
-      const foreign = transactions.filter((t) => t.value == null).length;
+      const foreign = transactions.filter((t) => t.value == null && t.currency !== 'EUR').length;
       const span = transactions.length ? `${transactions[0].date.slice(0, 4)}–${transactions.at(-1).date.slice(0, 4)}` : '';
       return {
         items: transactions,

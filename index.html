@@ -27,11 +27,12 @@
       <path d="M15 6 18.25 2.5 21.5 6Z" fill="var(--tool-teal)"/>
     </svg>
     <span class="tool-logo-text">Mais-valias</span>
-    <span class="mv-tagline">Ações e dividendos no IRS</span>
+    <span class="mv-tagline">Ações, dividendos e cripto no IRS</span>
   </h1>
   <nav class="mv-nav" aria-label="Secções">
     <a class="mv-tab" data-tab="vendas" href="?vista=vendas">Vendas</a>
     <a class="mv-tab" data-tab="dividendos" href="?vista=dividendos">Dividendos</a>
+    <a class="mv-tab" data-tab="cripto" href="?vista=cripto">Cripto</a>
     <a class="mv-tab" data-tab="transacoes" href="?vista=transacoes">Transações</a>
     <a class="mv-tab" data-tab="simulador" href="?vista=simulador">Simulador IRS</a>
     <a class="mv-tab" data-tab="declaracao" href="?vista=declaracao">Declaração</a>
@@ -170,6 +171,64 @@
   </div>
 </div>
 
+<div id="view-cripto" hidden>
+  <div class="mv-view-bar">
+    <h2 class="mv-visually-hidden">Criptoativos</h2>
+    <div class="mv-actions">
+      <button type="button" id="c-clear" class="mv-btn secondary">Apagar tudo</button>
+      <button type="button" id="c-import" class="mv-btn btn-primary">Importar extrato</button>
+    </div>
+  </div>
+  <section id="c-empty" class="mv-card mv-empty" hidden aria-labelledby="c-empty-title">
+    <h2 id="c-empty-title" class="mv-title">Ainda não há criptoativos</h2>
+    <p>Importe o extrato consolidado de cripto da Revolut: a ferramenta lê cada lote vendido, com a data em que foi comprado (ou recebido em staking) e os valores em euros, e separa o que esteve 365 dias ou mais (isento) do que esteve menos (tributado a 28%).</p>
+    <p class="mv-actions"><button type="button" class="mv-btn btn-primary" data-action="c-import">Importar extrato</button></p>
+  </section>
+
+  <div id="c-content" hidden>
+    <section aria-labelledby="c-summary-title">
+      <h2 id="c-summary-title" class="mv-title">Criptoativos em <span id="c-year"></span></h2>
+      <p class="mv-meta" id="c-meta"></p>
+      <dl class="mv-stats" id="c-stats"></dl>
+      <div id="c-note" class="mv-callout" hidden></div>
+    </section>
+
+    <section id="c-problems" class="mv-card mv-problems" hidden aria-labelledby="c-problems-title">
+      <h2 id="c-problems-title" class="mv-label">A rever antes de declarar</h2>
+      <ul id="c-problem-list" class="mv-problem-list"></ul>
+    </section>
+
+    <section class="mv-card" aria-labelledby="c-assets-title">
+      <h2 id="c-assets-title" class="mv-label">Por ativo</h2>
+      <div class="mv-table-wrap"><table class="mv-table" id="c-assets"></table></div>
+    </section>
+
+    <details class="mv-card">
+      <summary class="mv-label">Linhas para a declaração <span id="c-lines-count" class="mv-count"></span></summary>
+      <div class="mv-field">
+        <label for="c-group">Juntar os lotes em linhas</label>
+        <select id="c-group" class="mv-input mv-input-sm" aria-describedby="c-group-hint"></select>
+        <p id="c-group-hint" class="mv-hint"></p>
+      </div>
+      <p class="mv-hint">As linhas vão assim para a declaração. Lotes isentos e tributados nunca ficam na mesma linha.</p>
+      <div class="mv-table-wrap"><table class="mv-table" id="c-lines"></table></div>
+    </details>
+
+    <details class="mv-card mv-notes">
+      <summary>Como é calculado, e o que confirmar</summary>
+      <ul>
+        <li><strong>365 dias.</strong> Desde 2023, a mais-valia de criptoativos detidos 365 dias ou mais está isenta (art. 10.º, n.º 19, do CIRS), contados desde a compra, mesmo que anterior a 2023. Declara-se na mesma, no anexo G1, quadro 7. Com menos de 365 dias paga 28%, ou entra no englobamento se optar.</li>
+        <li><strong>Onde.</strong> Plataformas no estrangeiro (a Revolut Digital Assets Europe é de Chipre): anexo J, quadro 9.4 A. Em Portugal: anexo G, quadro 18. Os isentos vão para o anexo G1, quadro 7, venha de onde vier.</li>
+        <li><strong>Perdas.</strong> As de lotes isentos não contam. As de menos de 365 dias abatem aos ganhos do mesmo tipo; um saldo negativo só se reporta com englobamento.</li>
+        <li><strong>Staking e Learn &amp; Earn.</strong> Entram com o valor de aquisição que a Revolut atribui no dia em que os recebeu. A forma de tributar estas recompensas (categoria E, ou valor de aquisição zero) não está fechada: confirme com a AT ou um contabilista. Aqui os valores são pequenos.</li>
+        <li><strong>Paraísos fiscais.</strong> A isenção não se aplica se a contraparte estiver num território de tributação privilegiada. Chipre não está na lista.</li>
+        <li><strong>Simulador.</strong> O saldo de menos de 365 dias entra no Simulador IRS, somado ao das vendas de ações (é o mesmo saldo da categoria G). A parte isenta não entra.</li>
+        <li>Esta ferramenta ajuda a organizar e conferir. Não é aconselhamento fiscal: confirme códigos, países e valores no Portal das Finanças.</li>
+      </ul>
+    </details>
+  </div>
+</div>
+
 <div id="view-transacoes" hidden>
   <div class="mv-view-bar">
     <h2 class="mv-visually-hidden">Transações</h2>
@@ -246,7 +305,7 @@
 
 <div id="view-simulador" hidden>
   <h2 class="mv-title">Simulador de englobamento · <span id="sim-year"></span></h2>
-  <p class="mv-meta">Quanto IRS pagam as vendas e os dividendos do ano, com e sem englobamento, na declaração entregue em <span id="sim-decl-year"></span>. As deduções à coleta são iguais nos dois cenários, por isso a comparação não precisa delas.</p>
+  <p class="mv-meta">Quanto IRS pagam as vendas (ações e cripto com menos de 365 dias) e os dividendos do ano, com e sem englobamento, na declaração entregue em <span id="sim-decl-year"></span>. As deduções à coleta são iguais nos dois cenários, por isso a comparação não precisa delas.</p>
 
   <div class="mv-sim">
     <form id="sim-form" class="mv-card" aria-labelledby="sim-inputs-title" novalidate>
@@ -288,7 +347,7 @@
 <div id="view-declaracao" hidden>
   <h2 class="mv-title">Declaração de <span id="decl-year"></span></h2>
   <p class="mv-meta">As linhas dos anexos, com os países em código numérico como no Portal. Confirme os títulos e as corretoras primeiro; os botões "Copiar" levam as linhas em texto separado por tabulações, para colar numa folha e conferir.</p>
-  <p id="decl-empty" class="mv-card mv-none" hidden>Não há vendas nem dividendos neste ano.</p>
+  <p id="decl-empty" class="mv-card mv-none" hidden>Não há vendas, dividendos nem criptoativos neste ano.</p>
   <div id="decl-content" hidden>
     <section class="mv-card mv-checklist" aria-labelledby="decl-check-title">
       <h3 id="decl-check-title" class="mv-label">Antes de submeter</h3>
@@ -323,6 +382,18 @@
       <div class="mv-bar"><h3 id="decl-j8-title" class="mv-label">Anexo J · quadro 8 A · dividendos de fonte estrangeira</h3><button type="button" class="mv-btn secondary mv-btn-sm" data-copy="decl-j8">Copiar linhas</button></div>
       <p class="mv-hint">Agrupado por país. O código E11 é o habitual para dividendos; confirme no Portal. Declare o imposto que pagou de facto: a AT aplica o limite da convenção. Dividendos de empresas portuguesas com retenção de 28% só se declaram se englobar (anexo E).</p>
       <div class="mv-table-wrap"><table class="mv-table" id="decl-j8"></table></div>
+    </section>
+
+    <section class="mv-card" id="decl-c-short-card" aria-labelledby="decl-c-short-title">
+      <div class="mv-bar"><h3 id="decl-c-short-title" class="mv-label">Criptoativos com menos de 365 dias</h3><button type="button" class="mv-btn secondary mv-btn-sm" data-copy="decl-c-short">Copiar linhas</button></div>
+      <p class="mv-hint" id="decl-c-short-hint"></p>
+      <div class="mv-table-wrap"><table class="mv-table mv-decl" id="decl-c-short"></table></div>
+    </section>
+
+    <section class="mv-card" id="decl-c-long-card" aria-labelledby="decl-c-long-title">
+      <div class="mv-bar"><h3 id="decl-c-long-title" class="mv-label">Anexo G1 · quadro 7 · criptoativos detidos 365 dias ou mais (isentos)</h3><button type="button" class="mv-btn secondary mv-btn-sm" data-copy="decl-c-long">Copiar linhas</button></div>
+      <p class="mv-hint">Isentos, mas declaram-se. Linhas agrupadas como escolheu na vista Cripto. Escolha o código na lista do Portal e confirme as colunas pedidas: podem mudar de ano para ano.</p>
+      <div class="mv-table-wrap"><table class="mv-table mv-decl" id="decl-c-long"></table></div>
     </section>
 
     <section class="mv-card" aria-labelledby="decl-q11-title">

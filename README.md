@@ -1,12 +1,18 @@
 # Mais-valias
 
-Gathers a year's investment income for the Portuguese IRS, in five views:
+Gathers a year's investment income for the Portuguese IRS, in six views:
 
 - **Vendas** (capital gains, category G): the balance, the 28% estimate, the part held under 365 days,
   totals per broker split into annex G (brokers in Portugal) and annex J (brokers abroad), and a table
   laid out like the declaration's lines.
 - **Dividendos** (category E): gross, tax withheld abroad and in Portugal, the double-taxation credit
   (capped at 28%), what's left to pay, and annex J quadro 8 A totals per source country.
+- **Cripto**: crypto sales from Revolut's consolidated crypto statement (the "Transaction statement (only
+  sales)" table, pasted from the sheet or as CSV/TSV). Splits each lot by holding time: 365 days or more is
+  exempt (art. 10.º CIRS, declared in anexo G1 quadro 7), less pays 28% (anexo J quadro 9.4 A for platforms
+  abroad, anexo G quadro 18 in Portugal). Lots join into declaration lines by acquisition day (exact), month,
+  or one per asset and sale day (approximate dates; exempt and taxed never mixed). Checks the sum of the
+  lots against the statement's Total row. The short-term balance joins the sales' in the simulator.
 - **Transações**: the full buy/sell history (Degiro Transactions.csv or Account.csv, or this tool's
   CSV for other brokers). Rebuilds the year's sold lots by FIFO per broker and ISIN, compares them with
   the sales entered (and links hand-typed tickers to ISINs by date and units), can replace them, and
@@ -16,7 +22,7 @@ Gathers a year's investment income for the Portuguese IRS, in five views:
 - **Definições** (gear in the header, every view): "Exportar tudo" saves the whole state as one JSON file;
   "Importar tudo" replaces it from such a file (asks first, can be undone).
 - **Simulador IRS**: the IRS these incomes add to the rest of the return, with and without
-  englobamento, including the obligatory englobamento of the short-term balance in the top bracket,
+  englobamento, including crypto held under 365 days and the obligatory englobamento of the short-term balance in the top bracket,
   PT dividends at 50% when englobados, the solidarity surcharge and joint filing. Brackets per year
   are editable (defaults: 2025 and OE2026).
 - **Declaração**: a checklist before submitting (what is missing per annex and table, whether
@@ -30,15 +36,16 @@ Export the CSV to keep a copy.
 
 | File | Role |
 | --- | --- |
-| `index.html` | The page, its five views and dialogs (sale, dividend, import) |
+| `index.html` | The page, its six views and dialogs (sale, dividend, import) |
 | `js/model.js` | Sales: parsing (spreadsheet TSV/CSV, this tool's CSV), gains, holding days, summary, problems. No DOM |
 | `js/dividends.js` | Dividends: Degiro account statement and own CSV import, summary, problems. No DOM |
+| `js/crypto.js` | Crypto: Revolut statement import, exempt/taxed split, declaration lines, problems. No DOM |
 | `js/tax.js` | Brackets, progressive IRS, the two englobamento scenarios. No DOM |
 | `js/fifo.js` | Transactions import (Degiro Transactions.csv and Account.csv, own CSV), FIFO, comparison. No DOM |
 | `js/annex.js` | Country codes, kinds and codes, title settings, TSV. No DOM |
 | `js/state.js` | Saved state (localStorage), view (year, tab in the URL), ECB rates (Frankfurter), toast |
 | `js/app.js` | The shell: header tabs, year, one render |
-| `js/sales-view.js`, `js/dividends-view.js`, `js/transactions-view.js`, `js/sim-view.js`, `js/declaration-view.js`, `js/importer.js` | One module per view, plus the shared import dialog |
+| `js/sales-view.js`, `js/dividends-view.js`, `js/crypto-view.js`, `js/transactions-view.js`, `js/sim-view.js`, `js/declaration-view.js`, `js/importer.js` | One module per view, plus the shared import dialog |
 | `css/mais-valias.css` | Fin's look, with an `mv-` prefix |
 | `shared/` | Copies of the site's `src/tokens.css` and `src/tools.css` |
 

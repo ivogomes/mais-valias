@@ -5,6 +5,7 @@
 import { yearOf, problems, summary, fmtEur, fmtSigned } from './model.js';
 import { yearOfDividend, dividendProblems, creditable } from './dividends.js';
 import { titleInfo } from './annex.js';
+import { yearOfCrypto, cryptoProblems, cryptoSummary, withCrypto } from './crypto.js';
 import { simulate, bracketsFor } from './tax.js';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -99,20 +100,34 @@ export function checklist(state, year, brokers, today = new Date().toISOString()
     group('Anexo J · quadro 11', items, `${plural(accounts.length, 'conta registada', 'contas registadas')}.`);
   }
 
+  // ── Criptoativos ──
+  const crypto = (state.crypto || []).filter((l) => yearOfCrypto(l) === year);
+  if (crypto.length) {
+    const items = [];
+    const bad = crypto.filter((l) => cryptoProblems(l).length).length;
+    if (bad) items.push({ level: 'error', text: `${plural(bad, 'lote de cripto tem', 'lotes de cripto têm')} datas ou valores em falta.`, tab: 'cripto' });
+    const c = cryptoSummary(state.crypto, year);
+    if (c.short.count) items.push({ level: 'info', text: `${plural(c.short.count, 'lote', 'lotes')} com menos de 365 dias (saldo ${fmtSigned(c.short.balance)}): anexo J, quadro 9.4 A, ou anexo G, quadro 18.`, anchor: 'decl-c-short-title' });
+    if (c.exempt.count) items.push({ level: 'info', text: `${plural(c.exempt.count, 'lote', 'lotes')} com 365 dias ou mais (saldo ${fmtSigned(c.exempt.balance)}, isento): declara-se no anexo G1, quadro 7.`, anchor: 'decl-c-long-title' });
+    items.push({ level: 'warn', text: 'Os códigos dos quadros de criptoativos escolhem-se na lista do Portal: confirme-os ao preencher.' });
+    group('Criptoativos', items, '');
+  }
+
   // ── Englobamento ──
   {
     const inp = state.sim?.[year];
     const sum = summary(state.sales, year, brokers);
+    const cry = cryptoSummary(state.crypto || [], year);
     const withGross = divs.filter((d) => d.gross != null).map((d) => ({ ...d, creditable: creditable(d) }));
     const items = [];
-    if (!sum.total.count && !withGross.length) {
+    if (!sum.total.count && !withGross.length && !cry.short.count) {
       // nothing to compare
     } else if (inp?.base == null) {
       items.push({ level: 'warn', text: 'Indique o rendimento coletável no simulador para saber se compensa englobar.', tab: 'simulador' });
     } else {
       const r = simulate({
         base: inp.base, joint: inp.joint, brackets: bracketsFor(year, state.brackets),
-        gains: { total: sum.total.balance, short: sum.shortTerm.balance, long: sum.longTerm.balance },
+        gains: withCrypto({ total: sum.total.balance, short: sum.shortTerm.balance, long: sum.longTerm.balance }, cry),
         dividends: withGross,
       });
       items.push({

@@ -1,6 +1,7 @@
 // Simulador: the user's other income, the brackets, and the two scenarios side by side.
 import { summary, fmtEur, fmtSigned, fmtNum, parseNumber } from './model.js';
 import { yearOfDividend, creditable } from './dividends.js';
+import { cryptoSummary, withCrypto } from './crypto.js';
 import { simulate, bracketsFor, isDefaultBrackets, colectavelFromWork, DEFAULT_BRACKETS } from './tax.js';
 import { $, esc, state, save, view, brokers, numberField } from './state.js';
 
@@ -71,15 +72,17 @@ function renderResult() {
     out.innerHTML = '<p class="mv-none">Indique o rendimento coletável (ou calcule-o a partir do salário) para comparar os cenários.</p>';
     return;
   }
-  if (!gainsSum.total.count && !divs.length) {
-    out.innerHTML = `<p class="mv-none">Não há vendas nem dividendos em ${year}.</p>`;
+  const crypto = cryptoSummary(state.crypto || [], year);
+  if (!gainsSum.total.count && !divs.length && !crypto.total.count) {
+    out.innerHTML = `<p class="mv-none">Não há vendas, cripto nem dividendos em ${year}.</p>`;
     return;
   }
   const r = simulate({
     base: inp.base, joint: inp.joint, brackets: bracketsFor(year, state.brackets),
-    gains: { total: gainsSum.total.balance, short: gainsSum.shortTerm.balance, long: gainsSum.longTerm.balance },
+    gains: withCrypto({ total: gainsSum.total.balance, short: gainsSum.shortTerm.balance, long: gainsSum.longTerm.balance }, crypto),
     dividends: divs,
   });
+  const cryptoNote = crypto.short.count ? `; cripto com menos de 365 dias: ${fmtSigned(crypto.short.balance)}` : '';
   const S = r.separate;
   const A = r.all;
   const col = (key, html) => `<td class="num${r.best === key ? ' is-best' : ''}">${html}</td>`;
@@ -94,7 +97,7 @@ function renderResult() {
         <th scope="col" class="num${r.best === 'all' ? ' is-best' : ''}">Com englobamento${badge('all')}</th></tr></thead>
       <tbody>
         ${row('Mais-valias', fmtEur(S.gains), fmtEur(A.gains),
-          r.obligatory ? `${fmtEur(S.gainsSpecial)} a 28% + ${fmtEur(S.gainsGeneral)} do curto prazo às taxas gerais` : `Saldo ${fmtSigned(r.gains.total)}`)}
+          `${r.obligatory ? `${fmtEur(S.gainsSpecial)} a 28% + ${fmtEur(S.gainsGeneral)} do curto prazo às taxas gerais` : `Saldo ${fmtSigned(r.gains.total)}`}${cryptoNote}`)}
         ${divs.length ? row('Dividendos', fmtEur(S.dividends), fmtEur(A.dividends), `${fmtEur(r.dividendsGross)} brutos${A.dividendsIncluded !== r.dividendsGross ? `; englobados ${fmtEur(A.dividendsIncluded)}` : ''}`) : ''}
         ${r.foreignPaid ? row('Crédito por dupla tributação', fmtSigned(-S.credit), fmtSigned(-A.credit), `${fmtEur(r.foreignPaid)} pagos no estrangeiro`) : ''}
       </tbody>
@@ -113,6 +116,7 @@ function renderResult() {
           : `O saldo de curto prazo (${fmtSigned(r.gains.short)}) fica a 28%: o rendimento coletável com ele não chega ao último escalão (${fmtEur(r.threshold * 100)}${inp.joint ? ' por cada metade' : ''}).`
         : 'Não há saldo positivo de vendas detidas menos de 365 dias.'}</li>
       ${r.carryLoss ? `<li>O saldo das vendas é negativo (${fmtSigned(-r.carryLoss)}). Só com englobamento pode reportar essa perda aos 5 anos seguintes.</li>` : ''}
+      ${crypto.exempt.count ? `<li>Os ${crypto.exempt.count} lotes de cripto detidos 365 dias ou mais (saldo ${fmtSigned(crypto.exempt.balance)}) estão isentos e não entram nestas contas.</li>` : ''}
       <li>Se optar pelo englobamento, tem de englobar todos os rendimentos de capitais e mais-valias do ano (não pode escolher uns e outros não).</li>
     </ul>`;
 }

@@ -7,11 +7,12 @@ export const $ = (sel) => document.querySelector(sel);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const tone = (cents) => (cents > 0 ? 'is-pos' : cents < 0 ? 'is-neg' : '');
 
-// Saved: sales, dividends, transactions, broker annexes and countries, title settings (ISIN, kind, code,
-// country), foreign accounts, cached ECB rates, the simulator's inputs and custom brackets per year.
+// Saved: sales, dividends, transactions, crypto lots, broker annexes and countries, title settings (ISIN, kind, code,
+// country), foreign accounts, cached ECB rates, the simulator's inputs and custom brackets per year, and
+// small preferences (prefs.cryptoGroup: how crypto lots join into declaration lines).
 export const state = load();
 function load() {
-  const empty = { sales: [], dividends: [], transactions: [], brokers: {}, brokerCountry: {}, titles: {}, accounts: [], rates: {}, sim: {}, brackets: {} };
+  const empty = { sales: [], dividends: [], transactions: [], crypto: [], brokers: {}, brokerCountry: {}, titles: {}, accounts: [], rates: {}, sim: {}, brackets: {}, prefs: {} };
   try {
     const raw = JSON.parse(localStorage.getItem(KEY));
     if (raw && Array.isArray(raw.sales)) return { ...empty, ...raw };
@@ -22,7 +23,7 @@ export const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 
 // Everything at once (backup): the saved state as a file, and back. Unknown keys are dropped and missing
 // ones start empty, so a backup from an older version still loads.
-const EMPTY_KEYS = ['sales', 'dividends', 'transactions', 'brokers', 'brokerCountry', 'titles', 'accounts', 'rates', 'sim', 'brackets'];
+const EMPTY_KEYS = ['sales', 'dividends', 'transactions', 'crypto', 'brokers', 'brokerCountry', 'titles', 'accounts', 'rates', 'sim', 'brackets', 'prefs'];
 export function exportAll() {
   return JSON.stringify({ app: 'mais-valias', version: 1, exported: new Date().toISOString(), data: state }, null, 2);
 }
@@ -33,7 +34,7 @@ export function parseBackup(text) {
   if (!data || !Array.isArray(data.sales)) throw new Error('O ficheiro não é uma cópia de segurança desta ferramenta.');
   const out = {};
   for (const k of EMPTY_KEYS) {
-    const empty = ['sales', 'dividends', 'transactions', 'accounts'].includes(k) ? [] : {};
+    const empty = ['sales', 'dividends', 'transactions', 'crypto', 'accounts'].includes(k) ? [] : {};
     const v = data[k];
     out[k] = Array.isArray(empty) ? (Array.isArray(v) ? v : []) : (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
   }
@@ -48,7 +49,7 @@ export function replaceAll(data) {
 const params = new URLSearchParams(location.search);
 export const view = {
   year: Number(params.get('ano')) || null,
-  tab: ['vendas', 'dividendos', 'transacoes', 'simulador', 'declaracao'].includes(params.get('vista')) ? params.get('vista') : 'vendas',
+  tab: ['vendas', 'dividendos', 'cripto', 'transacoes', 'simulador', 'declaracao'].includes(params.get('vista')) ? params.get('vista') : 'vendas',
   filter: '',
 };
 export function syncUrl() {

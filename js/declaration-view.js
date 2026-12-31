@@ -1,10 +1,13 @@
 // Declaração: the checklist before submitting, title and broker settings, then the annex lines ready to copy (anexo J 9.2 A, 8 A and 11;
-// anexo G 9).
+// anexo G 9; crypto in anexo J 9.4 A or G 18, and the exempt part in anexo G1 7).
 import { yearOf } from './model.js';
 import { yearOfDividend, countryName, creditable } from './dividends.js';
+import { yearOfCrypto, cryptoLines, isExempt, cryptoAnnex } from './crypto.js';
 import { KINDS, DIVIDEND_CODE, countryCode, titleInfo, toTsv } from './annex.js';
 import { $, esc, state, save, view, brokers, toast } from './state.js';
 import { checklist } from './checklist.js';
+import { cryptoGrouping } from './crypto-view.js';
+import { GROUPINGS } from './crypto.js';
 
 let rerender = () => {};
 export function initDeclaration(renderAll) { rerender = renderAll; }
@@ -20,9 +23,11 @@ export function renderDeclaration() {
   $('#decl-year').textContent = year;
   const sales = state.sales.filter((s) => yearOf(s) === year).sort((a, b) => a.sellDate.localeCompare(b.sellDate));
   const divs = state.dividends.filter((d) => yearOfDividend(d) === year && d.gross != null);
-  $('#decl-empty').hidden = sales.length > 0 || divs.length > 0;
-  $('#decl-content').hidden = !(sales.length || divs.length);
-  if (!sales.length && !divs.length) return;
+  const crypto = (state.crypto || []).filter((l) => yearOfCrypto(l) === year);
+  const any = sales.length || divs.length || crypto.length;
+  $('#decl-empty').hidden = Boolean(any);
+  $('#decl-content').hidden = !any;
+  if (!any) return;
   const b = brokers();
   renderChecklist(b);
   renderTitles(sales);
@@ -30,6 +35,7 @@ export function renderDeclaration() {
   renderJ92(sales.filter((s) => b[s.broker] === 'J'));
   renderG9(sales.filter((s) => b[s.broker] === 'G'));
   renderJ8(divs);
+  renderCrypto(crypto);
   renderAccounts(b);
   const unset = [...new Set(sales.filter((s) => !b[s.broker]).map((s) => s.broker || 'sem corretora'))];
   $('#decl-unset').hidden = !unset.length;
@@ -39,7 +45,7 @@ export function renderDeclaration() {
 // ── Before submitting ─────────────────────────────────────
 
 const TAGS = { error: 'Falta', warn: 'Atenção', ok: 'OK', info: 'Nota' };
-const TAB_NAMES = { vendas: 'Vendas', dividendos: 'Dividendos', simulador: 'Simulador' };
+const TAB_NAMES = { vendas: 'Vendas', dividendos: 'Dividendos', cripto: 'Cripto', simulador: 'Simulador' };
 
 function renderChecklist(b) {
   const groups = checklist(state, view.year, b);
@@ -156,6 +162,46 @@ function renderJ8(divs) {
     <tbody>${list.map((g, i) => `<tr>
       <td class="num">${i + 1}</td><td>${DIVIDEND_CODE}</td><th scope="row">${withCode(g.country)}<span class="mv-sub">${g.count} ${g.count === 1 ? 'pagamento' : 'pagamentos'}</span></th>
       <td class="num">${plain(g.gross)}</td><td class="num">${plain(g.paid)}${g.credit < g.paid ? `<span class="mv-sub">crédito até ${plain(g.credit)}</span>` : ''}</td><td class="num">${plain(g.pt)}</td></tr>`).join('')}</tbody>`;
+}
+
+// Crypto: one line per asset, sale date and acquisition date. Short holdings go to anexo J 9.4 A (platform
+// abroad) or anexo G 18 (in Portugal); the exempt ones to anexo G1 7. Codes: chosen on the Portal.
+function cryptoTable(id, lines, { tax }) {
+  $(`#${id}-card`).hidden = !lines.length;
+  copies[id] = lines.map((l, i) => {
+    const [ry, rm, rd] = ymd(l.sellDate);
+    const [ay, am, ad] = ymd(l.buyDate);
+    return [i + 1, ry, rm, rd, plain(l.sellTotal), ay, am, ad, plain(l.buyTotal), plain(l.fees), ...(tax ? [plain(0)] : []), countryCode(l.country)];
+  });
+  const tot = lines.reduce((a, l) => ({ r: a.r + l.sellTotal, a: a.a + l.buyTotal, f: a.f + l.fees }), { r: 0, a: 0, f: 0 });
+  $(`#${id}`).innerHTML = `
+    <thead>
+      <tr><th scope="col" rowspan="2">Linha</th><th scope="col" rowspan="2">Ativo</th><th scope="colgroup" colspan="4">Realização</th><th scope="colgroup" colspan="4">Aquisição</th><th scope="col" rowspan="2" class="num">Despesas e encargos</th>${tax ? '<th scope="col" rowspan="2" class="num">Imposto pago no estrangeiro</th>' : ''}<th scope="col" rowspan="2">País da contraparte</th></tr>
+      <tr><th scope="col" class="num">Ano</th><th scope="col" class="num">Mês</th><th scope="col" class="num">Dia</th><th scope="col" class="num">Valor</th><th scope="col" class="num">Ano</th><th scope="col" class="num">Mês</th><th scope="col" class="num">Dia</th><th scope="col" class="num">Valor</th></tr>
+    </thead>
+    <tbody>${lines.map((l, i) => {
+      const [ry, rm, rd] = ymd(l.sellDate);
+      const [ay, am, ad] = ymd(l.buyDate);
+      return `<tr>
+      <td class="num">${i + 1}</td><th scope="row">${esc(l.asset)}<span class="mv-sub">${esc(l.platform)}${l.lots > 1 ? ` · ${l.lots} lotes` : ''}</span></th>
+      <td class="num">${ry}</td><td class="num">${rm}</td><td class="num">${rd}</td><td class="num">${plain(l.sellTotal)}</td>
+      <td class="num">${ay}</td><td class="num">${am}</td><td class="num">${ad}</td><td class="num">${plain(l.buyTotal)}</td>
+      <td class="num">${plain(l.fees)}</td>${tax ? `<td class="num">${plain(0)}</td>` : ''}<td>${withCode(l.country)}</td></tr>`;
+    }).join('')}</tbody>
+    <tfoot><tr><th scope="row" colspan="2">Total</th><td colspan="3"></td><td class="num">${plain(tot.r)}</td><td colspan="3"></td><td class="num">${plain(tot.a)}</td><td class="num">${plain(tot.f)}</td><td colspan="${tax ? 2 : 1}"></td></tr></tfoot>`;
+}
+
+function renderCrypto(lots) {
+  const short = lots.filter((l) => !isExempt(l));
+  const abroad = short.some((l) => cryptoAnnex(l) === 'J');
+  const home = short.some((l) => cryptoAnnex(l) === 'G');
+  $('#decl-c-short-title').textContent = home && !abroad
+    ? 'Anexo G · quadro 18 · criptoativos com menos de 365 dias'
+    : `Anexo J · quadro 9.4 A · criptoativos com menos de 365 dias${home ? ' (e anexo G · quadro 18 nas plataformas em Portugal)' : ''}`;
+  const by = cryptoGrouping();
+  $('#decl-c-short-hint').textContent = `Tributados a 28%, ou englobados se optar. Linhas: ${GROUPINGS[by].toLowerCase()} (muda-se na vista Cripto)${by === 'day' ? '' : '; as datas de aquisição são aproximadas'}. Escolha o código na lista do Portal.`;
+  cryptoTable('decl-c-short', cryptoLines(short, by), { tax: abroad });
+  cryptoTable('decl-c-long', cryptoLines(lots.filter(isExempt), by), { tax: false });
 }
 
 function renderAccounts(b) {
